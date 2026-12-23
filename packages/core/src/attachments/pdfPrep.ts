@@ -85,6 +85,8 @@ export async function readPdf(file: Blob, name: string, readsImages: boolean): P
   const loading = await loadPdf(await file.arrayBuffer());
   const pdf = await loading.promise;
   const texts: string[] = [];
+  const scans: number[] = [];
+  const stampedScans: number[] = [];
   const images: ContentPart[] = [];
   let unread = Math.max(0, pdf.numPages - MAX_PAGES);
   try {
@@ -95,14 +97,21 @@ export async function readPdf(file: Blob, name: string, readsImages: boolean): P
       if (hasText) {
         texts.push(`[Page ${number}]\n${text}`);
       }
-      const isScan = !hasText || (text.length < STAMP_TEXT_LENGTH && (await isMostlyImage(page)));
-      if (isScan && readsImages && images.length < MAX_SCANNED_PAGES) {
-        images.push(await pageImage(page));
-      } else if (isScan) {
-        unread += 1;
+      if (!hasText) {
+        scans.push(number);
+      } else if (text.length < STAMP_TEXT_LENGTH && (await isMostlyImage(page))) {
+        stampedScans.push(number);
       }
       page.cleanup();
     }
+    // A page without text reaches the model by its image alone, so it takes its place before a page whose text goes.
+    const drawn = readsImages ? [...scans, ...stampedScans].slice(0, MAX_SCANNED_PAGES).sort((a, b) => a - b) : [];
+    for (const number of drawn) {
+      const page = await pdf.getPage(number);
+      images.push(await pageImage(page));
+      page.cleanup();
+    }
+    unread += scans.length + stampedScans.length - drawn.length;
   } finally {
     await loading.destroy();
   }

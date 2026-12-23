@@ -24,6 +24,9 @@ const FINISH_REASONS: Record<string, FinishReason> = {
   content_filter: 'contentFilter',
 };
 
+// The reasons a provider gives for an answer it stopped before its end.
+const CUT_REASONS = new Set(['length', 'content_filter']);
+
 // OpenAI numbers each call with `index`. Gemini's OpenAI compatible stream leaves it out and sends each call whole.
 interface ToolCallDelta {
   index?: number;
@@ -217,10 +220,12 @@ export class AnswerAssembly {
   // An answer the token limit cut while it wrote tool calls keeps its text and the reason of the limit, and leaves the
   // calls out, since the arguments of the last one at least are unfinished. OpenAI and Anthropic answer such a cut as
   // a complete response, and the client raises the limit before it asks again: a 502 here made the OpenAI, Anthropic
-  // and Vercel AI SDKs ask the visitor's account 3 times for the same cut. Throws for a tool call whose arguments the
-  // shared parser refuses.
+  // and Vercel AI SDKs ask the visitor's account 3 times for the same cut. An answer the provider's filter stopped
+  // leaves its calls out as well: Anthropic's refusal can come after a whole call has streamed, OpenRouter gives it as
+  // `content_filter`, and a call cut before its arguments would read as a call with none. Throws for a tool call whose
+  // arguments the shared parser refuses.
   response(): ChatResponse {
-    const partials = this.reason === 'length' ? [] : this.partials;
+    const partials = CUT_REASONS.has(this.reason ?? '') ? [] : this.partials;
     const toolCalls: ToolCall[] = partials.map((partial, index) => ({
       id: partial.id || `call_${index}`, name: partial.name, arguments: parseToolArguments(partial.arguments),
     }));

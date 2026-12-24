@@ -25,8 +25,8 @@ import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
 import {
   EMPTY_PARAMETERS, LOGPROBS, allowedToolUse, declaredToolChoice, errorType, filePart, invalidField, objectList,
-  optionalText, refuseUnlistedFields, requestToolArguments, toolMode, toolNameOf, toolResultContent, unsupported,
-  userContent,
+  optionalText, refuseUnlistedFields, requestToolArguments, requiredObject, toolMode, toolNameOf, toolResultContent,
+  unsupported, userContent,
 } from './wireProtocol.ts';
 import type { AnswerContext, RequestFields, StreamError, ToolUse, WireProtocol, WireRequest } from './wireProtocol.ts';
 
@@ -303,7 +303,8 @@ function readFormat(format: NonNullable<ResponsesBody['text']>['format']): Respo
     return { type: 'json' };
   }
   if (format.type === 'json_schema') {
-    return { type: 'json', name: format.name, schema: format.schema, strict: format.strict };
+    const schema = requiredObject(format.schema, 'text.format.schema');
+    return { type: 'json', name: format.name, schema, strict: format.strict };
   }
   throw unsupported(`the ${format.type} response format`);
 }
@@ -351,6 +352,8 @@ function functionCallItem(call: ToolCall) {
   };
 }
 
+// OpenAI's usage always counts the tokens written to its cache and those spent reasoning. The wallet reports neither,
+// so both count zero, and an app that reads them finds a number.
 function wireUsage(usage: Usage | undefined) {
   if (!usage) {
     return null;
@@ -358,8 +361,9 @@ function wireUsage(usage: Usage | undefined) {
   const { inputTokens, outputTokens, cachedInputTokens } = usage;
   return {
     input_tokens: inputTokens,
-    input_tokens_details: { cached_tokens: cachedInputTokens },
+    input_tokens_details: { cached_tokens: cachedInputTokens, cache_write_tokens: 0 },
     output_tokens: outputTokens,
+    output_tokens_details: { reasoning_tokens: 0 },
     total_tokens: inputTokens + outputTokens,
   };
 }

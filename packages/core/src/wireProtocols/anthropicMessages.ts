@@ -79,12 +79,12 @@ const HONOURED = new Set([
   'stop_sequences', 'stream',
 ]);
 
-// The model is the one the visitor picked for the site in the wallet. The next fields tag, bill, cache or place the
-// request on Anthropic's side. `thinking` gives the model a budget of tokens to think, and `top_k` narrows its
+// The model is the one the visitor picked for the site in the wallet. The next fields tag, bill, cache, place or speed
+// up the request on Anthropic's side. `thinking` gives the model a budget of tokens to think, and `top_k` narrows its
 // sampling: the model answers on the thinking effort the visitor set in the wallet and on its account's defaults, and
 // its answer holds no thinking blocks.
 const IGNORED = new Set([
-  'model', 'metadata', 'service_tier', 'cache_control', 'inference_geo', 'thinking', 'top_k',
+  'model', 'metadata', 'service_tier', 'cache_control', 'inference_geo', 'speed', 'thinking', 'top_k',
 ]);
 
 const FIELDS: RequestFields = { honoured: HONOURED, ignored: IGNORED };

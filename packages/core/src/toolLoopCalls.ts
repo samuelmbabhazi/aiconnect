@@ -53,7 +53,9 @@ export function resumeWaiting(tools: ToolSource, calls: ToolCall[], run: Convers
     }
     const decline = new AbortController();
     const signal = eitherSignal(run.signal, decline.signal);
-    const waited = tools.resume?.(call.name, call.id, { signal, images }) ?? null;
+    const { conversationId } = run.options;
+    const waited = tools.resume?.(call.name, call.id, { signal, images, ...(conversationId && { conversationId }) })
+      ?? null;
     waited?.catch(() => {});
     waits.set(call.id, waited && { waited, decline });
   }
@@ -92,7 +94,9 @@ export async function runToolCall(tools: ToolSource, call: ToolCall, run: Conver
   signal?.throwIfAborted();
   let content: string | ToolResultPart[];
   try {
-    const callOptions = { signal, images, callId: call.id, ...(approvalToken ? { approvalToken } : {}) };
+    const { conversationId } = hooks;
+    const callOptions = { signal, images, callId: call.id, ...(approvalToken ? { approvalToken } : {}),
+      ...(conversationId && { conversationId }) };
     const result = await untilStopped(resumed ?? tools.callTool(call.name, call.arguments, callOptions), signal);
     content = await untilStopped(keptResult(result, images), signal);
   } catch (error) {

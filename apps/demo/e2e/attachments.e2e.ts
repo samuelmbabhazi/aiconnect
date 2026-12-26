@@ -83,6 +83,22 @@ test('a cover pasted into the question reaches the gateway as an image', async (
   await expectCover(page, await send(question), question);
 });
 
+test('cells copied in a spreadsheet reach the gateway as their text alone', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const send = await openChat(page);
+  const cells = 'Product\tPrice\nOak shelf\t49.90';
+  // LibreOffice Calc copies cells in these three formats, among others.
+  await page.evaluate(async ([text, url]) => {
+    const html = '<table><tr><td>Product</td><td>Price</td></tr><tr><td>Oak shelf</td><td>49.90</td></tr></table>';
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/plain': text, 'text/html': html, 'image/png': await (await fetch(url)).blob(),
+    })]);
+  }, [cells, await cover(page)]);
+  await field(page).press('ControlOrMeta+v');
+  await expect(field(page)).toHaveValue(cells);
+  expect(await send(cells)).toBe(cells);
+});
+
 const PDF_TEXT = 'The reading club meets on Wednesday.';
 
 // One ASCII page with enough text for pdf.js to read it as text rather than a scan. Each cross-reference

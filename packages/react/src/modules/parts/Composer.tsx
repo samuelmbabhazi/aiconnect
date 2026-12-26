@@ -129,11 +129,18 @@ function useQuestionText({ busy, held, onSend, fieldRef, attachments, draft = ''
   };
 }
 
-// Files pasted into the box join the question; the pasted text, if any, goes in the box as usual.
+// Whether the clipboard holds cells of a spreadsheet, as text and as an HTML table. An image copied from a page comes
+// with HTML too, without a table.
+function holdsCells(clipboard: DataTransfer): boolean {
+  return clipboard.types.includes('text/plain') && /<table[\s>]/i.test(clipboard.getData('text/html'));
+}
+
+// Files pasted into the box join the question; the pasted text, if any, goes in the box as usual. A spreadsheet
+// copies a picture of the cells beside their text, which stays out: the model would read the same table twice.
 function pasteHandler(attachments: Attachments | undefined) {
   return (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files];
-    if (!attachments || files.length === 0) {
+    if (!attachments || files.length === 0 || holdsCells(event.clipboardData)) {
       return;
     }
     attachments.add(files);

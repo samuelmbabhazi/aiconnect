@@ -5,11 +5,15 @@
 // leaves out takes the built in one of the page's language (webCopyOf).
 
 import type { WebAccountId, WebSignInFailure } from '@tensorpass/aiconnect';
+import { builtInConnectMessages } from './connect/connectMessages.ts';
+import type { ConnectChoiceMessages } from './connect/connectMessages.ts';
 import type { Locale } from './pickerMessages.ts';
 
 export interface WebAccountMessages {
-  offerTitle: string;
-  signInWith: string;
+  // Not shown since 0.1.28, and kept so a site that words it goes on typechecking, as `signInWith`, `continueWith` and
+  // `ownAi` are: the view that offers the accounts has its own words in `connect`.
+  offerTitle?: string;
+  signInWith?: string;
   signingInTitle: string;
   signingInText: string;
   cancel: string;
@@ -26,7 +30,12 @@ export interface WebAccountMessages {
   plan: PlanOfferMessages;
   // TensorPass's free answers on a site with a site key, for a visitor signed in to nothing.
   free: FreeAnswerMessages;
+  // The view a visitor picks their AI in (connect/ConnectChoices.tsx). A word left out takes the built in one.
+  connect?: Partial<ConnectChoiceMessages>;
 }
+
+// Every word of a language, once the site's words are laid over the built in ones.
+export type WebAccountWords = WebAccountMessages & { connect: ConnectChoiceMessages };
 
 // `{count}` stands for the free answers left. `used`, `busy` and `refused` say why the free answers ended, before the
 // invitation to sign in.
@@ -38,8 +47,8 @@ export interface FreeAnswerMessages {
   used: string;
   busy: string;
   refused: string;
-  continueWith: string;
-  ownAi: string;
+  continueWith?: string;
+  ownAi?: string;
 }
 
 export interface PlanOfferMessages {
@@ -54,9 +63,8 @@ export interface PlanOfferMessages {
   failed: string;
 }
 
-const en: WebAccountMessages = {
-  offerTitle: 'Or use an account here',
-  signInWith: 'Sign in with {account}',
+const en: WebAccountWords = {
+  connect: builtInConnectMessages.en,
   signingInTitle: 'Continue in the {account} window',
   signingInText: 'Sign in there. This page continues on its own.',
   cancel: 'Cancel',
@@ -90,20 +98,14 @@ const en: WebAccountMessages = {
     left: '{count} free answers left on this site',
     leftOne: '1 free answer left on this site',
     title: 'Keep the conversation going',
-    used: 'You have used the free answers of this site. Sign in with TensorPass for 5 free answers a '
-      + 'week on every site that uses it.',
-    busy: 'Free answers are paused on this site for today. Sign in with TensorPass for 5 free answers '
-      + 'a week on every site that uses it.',
-    refused: 'Free answers are not available here. Sign in with TensorPass for 5 free answers a week on every site'
-      + ' that uses it.',
-    continueWith: 'Continue with TensorPass',
-    ownAi: 'Or use your own AI',
+    used: 'You have used the free answers of this site. Choose an account to continue.',
+    busy: 'Free answers are paused on this site for today. Choose an account to continue.',
+    refused: 'Free answers are not available here. Choose an account to continue.',
   },
 };
 
-const fr: WebAccountMessages = {
-  offerTitle: 'Ou utilisez un compte ici',
-  signInWith: 'Se connecter avec {account}',
+const fr: WebAccountWords = {
+  connect: builtInConnectMessages.fr,
   signingInTitle: 'Continuez dans la fenêtre {account}',
   signingInText: 'Connectez-vous dans cette fenêtre. Cette page continue toute seule.',
   cancel: 'Annuler',
@@ -138,21 +140,14 @@ const fr: WebAccountMessages = {
     left: 'Encore {count} réponses gratuites sur ce site',
     leftOne: 'Encore 1 réponse gratuite sur ce site',
     title: 'Continuez la conversation',
-    used: 'Vous avez utilisé les réponses gratuites de ce site. Connectez-vous avec TensorPass pour '
-      + 'recevoir 5 réponses gratuites par semaine sur tous les sites qui l\'utilisent.',
-    busy: 'Les réponses gratuites de ce site sont en pause pour aujourd\'hui. Connectez-vous avec '
-      + 'TensorPass pour recevoir 5 réponses gratuites par semaine sur tous les sites qui '
-      + 'l\'utilisent.',
-    refused: 'Les réponses gratuites ne sont pas disponibles ici. Connectez-vous avec TensorPass pour recevoir 5'
-      + ' réponses gratuites par semaine sur tous les sites qui l\'utilisent.',
-    continueWith: 'Continuer avec TensorPass',
-    ownAi: 'Ou utilisez votre propre IA',
+    used: 'Vous avez utilisé les réponses gratuites de ce site. Choisissez un compte pour continuer.',
+    busy: 'Les réponses gratuites de ce site sont en pause pour aujourd\'hui. Choisissez un compte pour continuer.',
+    refused: 'Les réponses gratuites ne sont pas disponibles ici. Choisissez un compte pour continuer.',
   },
 };
 
-const he: WebAccountMessages = {
-  offerTitle: 'או השתמשו כאן בחשבון',
-  signInWith: 'התחברות עם {account}',
+const he: WebAccountWords = {
+  connect: builtInConnectMessages.he,
   signingInTitle: 'המשיכו בחלון של {account}',
   signingInText: 'התחברו בחלון הזה. הדף ימשיך מעצמו.',
   cancel: 'ביטול',
@@ -186,19 +181,14 @@ const he: WebAccountMessages = {
     left: 'נותרו {count} תשובות חינמיות באתר הזה',
     leftOne: 'נותרה תשובה חינמית אחת באתר הזה',
     title: 'המשיכו את השיחה',
-    used: 'השתמשתם בתשובות החינמיות של האתר הזה. התחברו עם TensorPass כדי לקבל 5 תשובות חינמיות בשבוע '
-      + 'בכל אתר שמשתמש בו.',
-    busy: 'התשובות החינמיות באתר הזה מושהות להיום. התחברו עם TensorPass כדי לקבל 5 תשובות חינמיות '
-      + 'בשבוע בכל אתר שמשתמש בו.',
-    refused: 'תשובות חינמיות אינן זמינות כאן. התחברו עם TensorPass כדי לקבל 5 תשובות חינמיות בשבוע בכל אתר שמשתמש בו.',
-    continueWith: 'המשיכו עם TensorPass',
-    ownAi: 'או השתמשו בבינה המלאכותית שלכם',
+    used: 'השתמשתם בתשובות החינם של האתר הזה. בחרו חשבון כדי להמשיך.',
+    busy: 'תשובות החינם באתר הזה מושהות להיום. בחרו חשבון כדי להמשיך.',
+    refused: 'תשובות חינם אינן זמינות כאן. בחרו חשבון כדי להמשיך.',
   },
 };
 
-const ar: WebAccountMessages = {
-  offerTitle: 'أو استخدم حسابًا هنا',
-  signInWith: 'تسجيل الدخول باستخدام {account}',
+const ar: WebAccountWords = {
+  connect: builtInConnectMessages.ar,
   signingInTitle: 'تابع في نافذة {account}',
   signingInText: 'سجّل الدخول في تلك النافذة. ستتابع هذه الصفحة من تلقاء نفسها.',
   cancel: 'إلغاء',
@@ -232,20 +222,14 @@ const ar: WebAccountMessages = {
     left: 'تبقّى لك {count} من الإجابات المجانية على هذا الموقع',
     leftOne: 'تبقّت لك إجابة مجانية واحدة على هذا الموقع',
     title: 'تابع المحادثة',
-    used: 'لقد استخدمت الإجابات المجانية لهذا الموقع. سجّل الدخول عبر TensorPass لتحصل على 5 إجابات '
-      + 'مجانية أسبوعيًا على كل موقع يستخدمه.',
-    busy: 'الإجابات المجانية متوقفة على هذا الموقع لهذا اليوم. سجّل الدخول عبر TensorPass لتحصل على 5 '
-      + 'إجابات مجانية أسبوعيًا على كل موقع يستخدمه.',
-    refused: 'الإجابات المجانية غير متوفرة هنا. سجّل الدخول عبر TensorPass لتحصل على 5 إجابات مجانية'
-      + ' أسبوعيًا على كل موقع يستخدمه.',
-    continueWith: 'المتابعة باستخدام TensorPass',
-    ownAi: 'أو استخدم ذكاءك الاصطناعي الخاص',
+    used: 'لقد استخدمت الإجابات المجانية لهذا الموقع. اختر حسابًا للمتابعة.',
+    busy: 'الإجابات المجانية متوقفة على هذا الموقع لهذا اليوم. اختر حسابًا للمتابعة.',
+    refused: 'الإجابات المجانية غير متوفرة هنا. اختر حسابًا للمتابعة.',
   },
 };
 
-const zh: WebAccountMessages = {
-  offerTitle: '或在这里使用一个账户',
-  signInWith: '使用 {account} 登录',
+const zh: WebAccountWords = {
+  connect: builtInConnectMessages.zh,
   signingInTitle: '在 {account} 窗口中继续',
   signingInText: '请在那个窗口中登录。此页面会自动继续。',
   cancel: '取消',
@@ -276,20 +260,18 @@ const zh: WebAccountMessages = {
     left: '本网站还剩 {count} 个免费回答',
     leftOne: '本网站还剩 1 个免费回答',
     title: '继续这段对话',
-    used: '你已用完本网站的免费回答。使用 TensorPass 登录，即可在每个使用它的网站上每周获得 5 个免费回答。',
-    busy: '本网站今天的免费回答已暂停。使用 TensorPass 登录，即可在每个使用它的网站上每周获得 5 个免费回答。',
-    refused: '这里无法使用免费回答。使用 TensorPass 登录，即可在每个使用它的网站上每周获得 5 个免费回答。',
-    continueWith: '使用 TensorPass 继续',
-    ownAi: '或使用你自己的 AI',
+    used: '你已用完本网站的免费回答。请选择一个账户继续。',
+    busy: '本网站今天的免费回答已暂停。请选择一个账户继续。',
+    refused: '这里无法使用免费回答。请选择一个账户继续。',
   },
 };
 
-export const builtInWebMessages: Record<Locale, WebAccountMessages> = { en, fr, he, ar, zh };
+export const builtInWebMessages: Record<Locale, WebAccountWords> = { en, fr, he, ar, zh };
 
 // A site's own words laid over the built in words of the page's language, set by set, so a word its object leaves out
 // shows the built in word. A site that wrote its words for an earlier version lacks the words added since, such as the
 // free answers' of 0.1.25, which the modules would otherwise read from an undefined set and stop the page's render.
-export function webCopyOf(locale: Locale, own: WebAccountMessages): WebAccountMessages {
+export function webCopyOf(locale: Locale, own: WebAccountMessages): WebAccountWords {
   const builtIn = builtInWebMessages[locale];
   return {
     ...builtIn,
@@ -299,6 +281,7 @@ export function webCopyOf(locale: Locale, own: WebAccountMessages): WebAccountMe
     activeKey: { ...builtIn.activeKey, ...own.activeKey },
     plan: { ...builtIn.plan, ...own.plan },
     free: { ...builtIn.free, ...own.free },
+    connect: { ...builtIn.connect, ...own.connect },
   };
 }
 

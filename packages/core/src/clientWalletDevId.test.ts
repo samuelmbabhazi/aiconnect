@@ -69,6 +69,16 @@ test('a client with a devId sends it to the wallet with status, connect and ever
   assert.deepEqual(asked[2].params, { devId: DEV_ID });
 });
 
+test('connect names the AI the visitor picked, beside the devId when the client has one', async () => {
+  const asked = pageWithWallet();
+  await new AiConnect({ devId: DEV_ID }).connect({ provider: 'claude' });
+  await new AiConnect().connect({ provider: 'chatgpt' });
+  const connects = asked.filter(({ method }) => method === 'connect');
+  assert.deepEqual(connects.map(({ params }) => params), [
+    { devId: DEV_ID, provider: 'claude' }, { provider: 'chatgpt' },
+  ]);
+});
+
 test('a client without a devId sends the wallet no params with status and none in its chats', async () => {
   const asked = pageWithWallet();
   await chatOnce(new AiConnect());

@@ -3,7 +3,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAFT_MAX_BYTES, draftOfPage, pageWithDraft, routeWithDraft, takeDraft } from './handOverDraft.ts';
+import {
+  DRAFT_MAX_BYTES, draftOfPage, keepReloadDraft, pageWithDraft, routeWithDraft, takeDraft, takeReloadDraft,
+} from './handOverDraft.ts';
 import { walletRouteOf } from './walletRoute.ts';
 import type { BrowserSignals } from './visitorBrowser.ts';
 
@@ -84,4 +86,20 @@ test('taking the draft removes it from the address, and an address without one s
   assert.deepEqual(calls, [PAGE]);
   assert.equal(takeDraft({ location: { href: `${PAGE}#reviews` }, history }), null);
   assert.deepEqual(calls, [PAGE]);
+});
+
+test('a reload brings the waiting question back once, and leaves behind an empty one or one past the cap', () => {
+  const kept = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+    removeItem: (key: string) => void kept.delete(key),
+  } as unknown as Storage;
+  keepReloadDraft('  Une villa à Nice ? ', storage);
+  assert.equal(takeReloadDraft(storage), 'Une villa à Nice ?');
+  assert.equal(takeReloadDraft(storage), null);
+  keepReloadDraft('   ', storage);
+  keepReloadDraft('a'.repeat(DRAFT_MAX_BYTES + 1), storage);
+  assert.equal(takeReloadDraft(storage), null);
+  assert.equal(takeReloadDraft(null), null);
 });

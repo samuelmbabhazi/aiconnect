@@ -151,15 +151,11 @@
   width: 100%;
 }
 
-/* The connection step sits in the card itself, with no ground of its own. Without the wallet it shares the ground
-   of its card with the sign ins, so its words and its buttons keep the 16 pixel sides of the sign ins under them. */
-.aic-search-result .aic-note[data-compact] {
+/* The connection step sits in the card itself, with no ground of its own. */
+.aic-search-result :is(.aic-note[data-compact], .aic-invite) {
+  margin: 0;
   padding: 0;
   background: none;
-}
-
-.aic-search-result .aic-connect-card > .aic-note[data-compact] {
-  padding: 14px 16px 12px;
 }
 
 .aic-search-foot {

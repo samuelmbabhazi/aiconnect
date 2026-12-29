@@ -12,7 +12,7 @@ npm start
 
 The page is at http://localhost:3000. Click the Bookshop assistant button above the list, connect your AI in the panel, and ask for a book, such as "A calm book for tonight". The panel shows "Searching the catalog" while the model calls `search_books`, then answers from the books the tool returned. `npm run dev` runs the same app in development mode.
 
-To try it, use a desktop browser with AI Wallet installed and one account connected, or choose Sign in with OpenRouter in the connect window.
+To try it, use a desktop browser with AI Wallet installed and one account connected, or choose Continue with OpenRouter in the connect window.
 
 ## The site key
 

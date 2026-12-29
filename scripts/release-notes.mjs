@@ -23,6 +23,11 @@ function absoluteLinks(markdown) {
   return markdown.replaceAll('](/', `](${SITE}/`);
 }
 
+// The site ends each heading with its anchor, as in `### Added [#added]`, which GitHub would show as text.
+function plainHeadings(markdown) {
+  return markdown.replaceAll(/^(#{3,6} .*?)\s*\[#[^\]]+\]\s*$/gm, '$1');
+}
+
 const [version, source = `${CHANGELOG}.md`] = process.argv.slice(2);
 if (!version) {
   throw new Error('Usage: node scripts/release-notes.mjs <version> [changelog Markdown address]');
@@ -36,4 +41,4 @@ if (!section) {
   throw new Error(`${source} has no section for ${version}. Publish the changelog entry, then run the job again.`);
 }
 const link = section.anchor ? `${CHANGELOG}#${section.anchor}` : CHANGELOG;
-console.log(`${absoluteLinks(section.body)}\n\nThe full changelog: ${link}`);
+console.log(`${plainHeadings(absoluteLinks(section.body))}\n\nThe full changelog: ${link}`);

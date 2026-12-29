@@ -19,8 +19,6 @@ export interface WalletLink {
   newTab: boolean;
   // Every link after the first is a second choice.
   secondary: boolean;
-  // The store install link carries the marks of the plans the wallet answers with.
-  marks: boolean;
 }
 
 export interface WalletStep {
@@ -35,7 +33,7 @@ export interface WalletStep {
 }
 
 function link(label: string, href: string, newTab: boolean, secondary = false): WalletLink {
-  return { label, href, newTab, secondary, marks: false };
+  return { label, href, newTab, secondary };
 }
 
 function androidStep(access: LocalAccess, messages: PickerMessages): WalletStep {
@@ -60,7 +58,7 @@ export function walletStep(route: WalletRoute, messages: PickerMessages, access:
         title: messages.installTitle,
         text: installText(messages, route.browser),
         aside: alreadyAddedLine(messages, route.browser),
-        links: [{ ...link(installLabel(messages, route.browser), route.url, true), marks: true }],
+        links: [link(installLabel(messages, route.browser), route.url, true)],
       };
     case 'iphoneSafari': {
       const links = [link(phone.appButton, route.appUrl, true)];

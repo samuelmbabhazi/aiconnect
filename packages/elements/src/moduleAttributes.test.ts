@@ -123,3 +123,9 @@ test('a regional tag enables the language it belongs to', (t) => {
   }
   assert.equal(error.mock.callCount(), 4);
 });
+
+test('visitor names who is signed in to the site, an empty one says nobody is, and none tells nothing', () => {
+  assert.equal(moduleProps(fakeElement({ visitor: ' u_4821 ' })).visitor, 'u_4821');
+  assert.equal(moduleProps(fakeElement({ visitor: '' })).visitor, '');
+  assert.equal(moduleProps(fakeElement({})).visitor, undefined);
+});

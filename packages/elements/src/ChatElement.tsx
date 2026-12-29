@@ -3,7 +3,7 @@
 // attribute, which the element sets and clears itself as the visitor opens and closes them, and
 // announce each change with an `aiconnect-toggle` event, whose `restored` is true when the chat opens again because
 // the visitor left it open on the page before. The chat keeps its conversation for the rest of the tab's visit, so
-// the chat of the next page takes it back.
+// the chat of the next page takes it back, for the same `visitor` when the site names the one signed in.
 
 import type { ComponentType } from 'react';
 import { AiChatInline, AiChatPage, AiChatPanel, AiChatPopup } from '@tensorpass/aiconnect-react';

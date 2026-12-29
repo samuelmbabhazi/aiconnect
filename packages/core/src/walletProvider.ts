@@ -20,6 +20,8 @@ export interface WalletChatParams {
 // the wallet keeps for the site's TensorPass plan sign in.
 export interface WalletLinkParams {
   devId?: string;
+  // With `connect`, the AI the visitor picked on the page, by the wallet's id for it.
+  provider?: string;
 }
 
 // What a chat streams to the page before its result: one `start` naming who answers, sent before
@@ -61,6 +63,9 @@ export interface WalletProvider {
   isAIWallet: true;
   // Where the wallet runs. A wallet older than this field leaves it out, and runs as an extension.
   readonly host?: WalletHost;
+  // Whether `connect` opens the wallet on the account its params name in `provider`. A wallet before 0.2.7 leaves
+  // it out, and opens on its own list.
+  readonly opensOnAccount?: boolean;
   // A chat streams its events to `onEvent`. Aborting `signal` rejects the request with the signal's
   // reason, and the wallet stops the chat it runs for it.
   request(

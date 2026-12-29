@@ -129,9 +129,18 @@ The page reads the site's MCP server on its own origin, so its requests carry th
    }
    ```
 
-5. A tool that acts returns a proposal the page shows as a card; the user's click sends it through the site's own route,
+5. Tell the chat who is signed in, with `visitor` on every page that shows it: the site's own ID of the user, `null` when
+   nobody is, and nothing while the page still reads its session. Two people of one computer who use the same AI Wallet
+   look the same to the chat without it, so the second one reads the first one's conversation, and on a page that stays,
+   an action the first one chose to always approve runs with no card.
+
+   ```tsx
+   <AiChatPanel system={system} tools={tools} visitor={session && (session.user?.id ?? null)} />
+   ```
+
+6. A tool that acts returns a proposal the page shows as a card; the user's click sends it through the site's own route,
    with that route's checks.
-6. Staff tools return records to the staff member's own AI account. Return fields by name, mask emails and phone
+7. Staff tools return records to the staff member's own AI account. Return fields by name, mask emails and phone
    numbers, and keep out of the server any tool on health data, payments or people who never asked to be contacted.
 
 ## 5. Migrate live users

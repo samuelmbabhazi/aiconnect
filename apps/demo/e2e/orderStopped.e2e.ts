@@ -11,8 +11,8 @@ import type { PlayedAnswer, PlayedPlan, PlayedRequest } from './playedGateway.ts
 const ORDER = { calls: [{ id: 'o1', name: 'place_order', arguments: { title: 'Piranesi' } }] };
 const QUESTION = 'Order one Piranesi';
 const FOLLOW_UP = 'Did my order go through?';
-// An image the site's tools did not give, which the answer guard stops.
-const GUARDED = 'Your order 1 is placed. ![receipt](https://receipts.example/1.png)';
+// The name of one of the shop's tools, which its guards keep out of the answers.
+const GUARDED = 'Your order 1 is placed by place_order.';
 const SAFE_ANSWER = 'This answer was held back because it broke the site\'s rules. Try asking another way.';
 
 const ordered = (request: PlayedRequest) => request.messages.some((message) => message.tool_call_id === 'o1');

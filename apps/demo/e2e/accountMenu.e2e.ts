@@ -99,10 +99,10 @@ test('a web account alone offers the wallet\'s install and its sign out, which h
   await expect(menu.getByRole('menuitemradio')).toHaveCount(0);
 
   await menu.getByRole('menuitem', { name: 'Sign out of OpenRouter' }).click();
-  await expect(page.locator('.aic-web').getByRole('button')).toHaveText(['Sign in with OpenRouter']);
+  await expect(page.locator('[data-provider="openrouter"]')).toBeVisible();
   await expect(menuButton(page)).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('.aic-web').getByRole('button')).toHaveText(['Sign in with OpenRouter']);
+  await expect(page.locator('[data-provider="openrouter"]')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('aiconnect:web-account'))).toBeNull();
 });
 

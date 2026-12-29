@@ -25,6 +25,29 @@ async function shot(page: Page, name: string) {
   }
 }
 
+// Keeps each streamed answer open after its words, until the test calls `endAnswer` in the page.
+async function holdTheAnswersEnd(page: Page) {
+  await page.addInitScript(() => {
+    const fetched = window.fetch.bind(window);
+    const ended = new Promise<void>((resolve) => Object.assign(window, { endAnswer: resolve }));
+    window.fetch = async (input, init) => {
+      const response = await fetched(input, init);
+      if (!response.headers.get('content-type')?.includes('text/event-stream')) {
+        return response;
+      }
+      const [words, end] = (await response.text()).split(/(?=data: \[DONE\])/);
+      const held = new TransformStream<Uint8Array, Uint8Array>({
+        flush: async (stream) => {
+          await ended;
+          stream.enqueue(new TextEncoder().encode(end));
+        },
+      });
+      const body = new Blob([words]).stream().pipeThrough(held);
+      return new Response(body, { status: response.status, headers: response.headers });
+    };
+  });
+}
+
 // The three answers, each with the count left under it, the last one with none.
 async function useTheFreeAnswers(page: Page) {
   await ask(page, 'A calm book');
@@ -55,8 +78,9 @@ test.describe('a visitor signed in to nothing', () => {
 
     const invitation = page.locator('.aic-invite');
     await expect(invitation).toContainText('Keep the conversation going');
-    await expect(invitation.locator('button, a').first()).toHaveText('Continue with TensorPass');
-    await expect(invitation.getByRole('button', { name: 'Sign in with OpenRouter' })).toBeVisible();
+    await expect(invitation.locator('button, a').first())
+      .toHaveText('Continue with TensorPassFree answers when available');
+    await expect(invitation.getByRole('button', { name: 'Continue with OpenRouter' })).toBeVisible();
     await shot(page, 'invitation');
 
     await ask(page, 'One more');
@@ -93,6 +117,24 @@ test.describe('a visitor signed in to nothing', () => {
     await expect(page.locator('.aic-invite')).toContainText('Free answers are paused on this site for today.');
   });
 
+});
+
+test.describe('a visitor whose last free answer still streams', () => {
+  test.use({ userAgent: CHROME });
+
+  test('the invitation waits for the end of the last free answer', async ({ page, context }) => {
+    await playFreeAnswers(context, { left: 1 });
+    await asVisitorBrowser(page);
+    await holdTheAnswersEnd(page);
+    await page.goto(`/?module=inline&siteKey=${SITE_KEY}`);
+    await ask(page, 'A calm book');
+    await expect(page.locator('.aic-answer')).toContainText('Try Piranesi.');
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    await expect(page.locator('.aic-invite')).toHaveCount(0);
+    await page.evaluate(() => (window as unknown as { endAnswer: () => void }).endAnswer());
+    await expect(page.locator('.aic-invite')).toBeVisible();
+    await expect(page.locator('.aic-error')).toHaveCount(0);
+  });
 });
 
 test.describe('a visitor whose free answers end in the middle of an answer', () => {
@@ -143,11 +185,11 @@ test.describe('a visitor signed in to nothing, in another language or on a site 
     await page.goto(`/?module=inline&siteKey=${SITE_KEY}&lang=he&theme=dark`);
     await page.getByRole('textbox').first().fill('ספר רגוע');
     await page.keyboard.press('Enter');
-    await expect(page.locator('.aic-invite')).toContainText('המשיכו עם TensorPass');
+    await expect(page.locator('.aic-invite')).toContainText('המשך עם TensorPass');
     await shot(page, 'invitation-he');
   });
 
-  test('a site without a site key keeps the connection step', async ({ page, context }) => {
+  test('a site without a site key offers the accounts, with no free answer', async ({ page, context }) => {
     const free = { left: 3, calls: [] as string[] };
     await playFreeAnswers(context, free);
     await asVisitorBrowser(page);
@@ -155,7 +197,8 @@ test.describe('a visitor signed in to nothing, in another language or on a site 
     await expect(page.locator('.aic-free-intro')).toHaveCount(0);
     await ask(page, 'A calm book');
     await expect(page.locator('.aic-answer')).toHaveCount(0);
-    await expect(page.locator('.aic-invite')).toHaveCount(0);
+    await expect(page.locator('.aic-invite')).toContainText('Connect your AI');
+    await expect(page.getByRole('button', { name: 'Continue with TensorPass' })).toHaveCount(0);
     expect(free.calls).toEqual([]);
   });
 });

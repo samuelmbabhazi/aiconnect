@@ -65,7 +65,7 @@ async function playOpenRouter(context: BrowserContext): Promise<Chat[]> {
 // Signs in with OpenRouter from the sign in offer of the module `scope`, through the popup window.
 async function signIn(page: Page, scope: Locator) {
   const opened = page.waitForEvent('popup');
-  await scope.locator('.aic-web').getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+  await scope.getByRole('button', { name: 'Continue with OpenRouter' }).click();
   const popup = await opened;
   if (!popup.isClosed()) {
     await popup.waitForEvent('close');
@@ -82,7 +82,7 @@ async function ask(scope: Locator, question: string, answer: string) {
 async function signOut(page: Page, scope: Locator) {
   await scope.locator('.aic-head').getByRole('button', { name: 'Account' }).click();
   await page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign out of OpenRouter' }).click();
-  await expect(scope.locator('.aic-web').getByRole('button', { name: 'Sign in with OpenRouter' })).toBeVisible();
+  await expect(scope.getByRole('button', { name: 'Continue with OpenRouter' })).toBeVisible();
 }
 
 // The popup of /?module=popup, opened.

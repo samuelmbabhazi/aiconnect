@@ -103,7 +103,7 @@ test('headings, recipe steps, cell breaks, nested emphasis, escapes and autolink
   await expect(sentence.locator('strong').nth(1)).toHaveText('5 * 3 = 15');
 
   const links = text.locator('p').filter({ hasText: 'Read it at' });
-  await expect(links).toHaveText('Read it at localhost:4615/books/piranesi, or at the shelf.');
+  await expect(links).toHaveText('Read it at this page, or at the shelf.');
   await expect(links.locator('a').first()).toHaveAttribute('href', 'http://localhost:4615/books/piranesi');
 });
 

@@ -7,11 +7,6 @@
 // page with the session and a one time code in its fragment, which the test opens in the browser as the app
 // does, and whose page proves the code and gives the binding the app then keeps. Its cryptography uses
 // node:crypto's own ECDH, HKDF, HMAC and AES-GCM, apart from the SDK's WebCrypto code it tests.
-// With protocol 1, it plays the app 0.2.2 on Google Play for the transition to protocol 2 decided on 14 December
-// 2026: it reads no challenge, greets with its public key alone, opens no landing and takes the page's first sealed
-// frame as a request, as the app did before protocol 2. Without the origin proof, it plays the app 0.2.4, which
-// speaks protocol 2, declares no `originProof` in its hello, opens no landing and takes the ready frame
-// `{ ready: true }` alone, as the page still sends it until the first release after 28 December 2026.
 // With liveness, the app declares `liveness: 1` in its sealed ready answer, sends `alive` for a request as soon as
 // it accepts it, and sends it again for every running request each time the test calls keepAlive, which the test
 // does after it moves the page's clock 15 seconds on, as the app does every 15 seconds. A frozen app answers no
@@ -59,11 +54,8 @@ export interface PlayedRequest {
 // The events the app answers a request with, in order, each sent once the previous promise settles.
 export type RequestPlay = (request: PlayedRequest) => AsyncIterable<object>;
 
-// The protocol of the local connection the app speaks, whether it checks the page's origin proof, whether it
-// declares the liveness events, and the origin bindings it keeps from an earlier hand over.
+// Whether the app declares the liveness events, and the origin bindings it keeps from an earlier hand over.
 export interface PlayedOptions {
-  protocol?: 1 | 2;
-  originProof?: boolean;
   liveness?: boolean;
   bindings?: Map<string, Buffer>;
 }
@@ -141,8 +133,6 @@ export class PlayedTensorPassApp {
   private code: Buffer | null;
   private readonly handOver: HandOver;
   private readonly play: RequestPlay;
-  private readonly protocol: 1 | 2;
-  private readonly originProof: boolean;
   private readonly liveness: boolean;
   private readonly ecdh = createECDH('prime256v1');
   private readonly key: Buffer;
@@ -161,15 +151,12 @@ export class PlayedTensorPassApp {
   private readonly closeWaiters: (() => void)[] = [];
 
   constructor(handOver: HandOver, play: RequestPlay, options: PlayedOptions = {}) {
-    const { protocol = 2, liveness = false, bindings = new Map<string, Buffer>() } = options;
-    const { originProof = protocol === 2 } = options;
+    const { liveness = false, bindings = new Map<string, Buffer>() } = options;
     this.handOver = handOver;
     this.play = play;
-    this.protocol = protocol;
-    this.originProof = originProof;
     this.liveness = liveness;
     this.bindings = bindings;
-    const bound = !originProof || (handOver.binding !== null && bindings.has(handOver.binding));
+    const bound = handOver.binding !== null && bindings.has(handOver.binding);
     this.code = bound ? null : randomBytes(32);
     const home = new URL('/', handOver.url);
     home.hash = `tensorpass-bind=${handOver.session}.${this.code?.toString('base64url')}`;
@@ -231,9 +218,8 @@ export class PlayedTensorPassApp {
     const origin = request.headers.origin ?? '';
     this.origins.push(origin);
     const challenge = Buffer.from(url.searchParams.get('challenge') ?? '', 'base64url');
-    const challenged = this.protocol === 1 || challenge.length === CHALLENGE_BYTES;
     const accepted = url.pathname === '/tensorpass' && url.searchParams.get('session') === this.handOver.session
-      && origin === new URL(this.handOver.url).origin && challenged && !this.socket;
+      && origin === new URL(this.handOver.url).origin && challenge.length === CHALLENGE_BYTES && !this.socket;
     if (!accepted) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
       return;
@@ -242,7 +228,7 @@ export class PlayedTensorPassApp {
     this.socket = socket;
     this.sent = 0;
     this.read = 0;
-    this.confirmed = this.protocol === 1;
+    this.confirmed = false;
     socket.on('data', (chunk: Buffer) => this.receive(chunk));
     socket.on('close', () => {
       this.socket = null;
@@ -251,17 +237,13 @@ export class PlayedTensorPassApp {
     socket.write(textFrame(JSON.stringify(this.hello(challenge))));
   }
 
-  // The hello: the app's public key, and in protocol 2 the proof of the socket's challenge on the port it listens on.
+  // The hello: the app's public key and the proof of the socket's challenge on the port it listens on.
   private hello(challenge: Buffer): object {
     const key = this.ecdh.getPublicKey().toString('base64url');
-    if (this.protocol === 1) {
-      return { type: 'hello', key, version: 1 };
-    }
     const port = Buffer.alloc(2);
     port.writeUInt16BE((this.server.address() as AddressInfo).port);
     const proof = createHmac('sha256', this.helloKey).update(Buffer.concat([challenge, port])).digest('base64url');
-    const hello = { type: 'hello', key, version: 2, proof };
-    return this.originProof ? { ...hello, originProof: 1 } : hello;
+    return { type: 'hello', key, version: 2, proof, originProof: 1 };
   }
 
   private receive(chunk: Buffer): void {
@@ -293,15 +275,13 @@ export class PlayedTensorPassApp {
     return frame.message;
   }
 
-  // In protocol 2 the page's first frame is its ready frame, which the app answers with its own; requests follow.
+  // The page's first frame is its ready frame, which the app answers with its own; requests follow.
   private take(message: unknown): void {
     if (this.confirmed) {
       void this.answer(message);
       return;
     }
-    const taken = this.originProof ? this.originProven(message as ReadyFrame)
-      : JSON.stringify(message) === JSON.stringify({ ready: true });
-    if (!taken) {
+    if (!this.originProven(message as ReadyFrame)) {
       this.socket?.end();
       return;
     }

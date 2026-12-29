@@ -1,6 +1,6 @@
 // The playground writes its settings into the page's address so a link opens the same view. The address's other
 // parameters stay as they are: the site key, the developer's id and freeAnswers=false, which main.tsx reads when the
-// page loads, so a reload after a change of theme still offers Sign in with TensorPass beside OpenRouter. The
+// page loads, so a reload after a change of theme still offers TensorPass beside OpenRouter. The
 // fragment and the history state stay too.
 
 import { expect, test } from '@playwright/test';
@@ -39,16 +39,16 @@ for (const { group, choice } of CONTROLS) {
   });
 }
 
-test('after Dark and a reload the inline chat still offers Sign in with TensorPass', async ({ page }) => {
+test('after Dark and a reload the inline chat still offers TensorPass', async ({ page }) => {
   await openDemo(page);
-  const signIns = page.locator('.aic-web').getByRole('button');
-  await expect(signIns).toHaveText(['Sign in with TensorPass', 'Sign in with OpenRouter']);
+  const signIn = page.getByRole('button', { name: 'Continue with TensorPass' });
+  await expect(signIn).toBeVisible();
 
   await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Dark' }).click();
   await expect(page).toHaveURL(/theme=dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-aic-theme', 'dark');
-  await expect(signIns).toHaveText(['Sign in with TensorPass', 'Sign in with OpenRouter']);
+  await expect(signIn).toBeVisible();
 });
 
 test('a change of theme keeps a parameter of the site, the fragment and the history state', async ({ page }) => {

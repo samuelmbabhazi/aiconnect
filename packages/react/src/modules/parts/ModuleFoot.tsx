@@ -1,7 +1,7 @@
-// The foot of a module: the site's own line, such as a privacy note, and the TensorPass credit when the
-// site turns `credit` on. The credit stays out inside the TensorPass app's own browser, which a wallet already
-// on the page says at once, so the app's pages never show it; Chrome answered by the app keeps it. A module
-// draws no foot when it has neither.
+// The foot of a module: the site's own line, such as a privacy note, and, when the site turns `credit` on, the line
+// that says an AI can be wrong with the TensorPass credit. The credit stays out inside the TensorPass app's own
+// browser, which a wallet already on the page says at once, so the app's pages never show it; Chrome answered by the
+// app keeps it. A module draws no foot when it has neither.
 
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
@@ -39,6 +39,7 @@ export function ModuleFoot({ credit, children }: ModuleFootProps) {
   return (
     <div className="aic-module-foot">
       {line}
+      {shown ? <span className="aic-mistakes">{moduleMessages.mistakes}</span> : null}
       {shown ? (
         <a className="aic-credit" href={creditHref(credit, pageHost)} target="_blank" rel="noopener">
           <BrandMark className="aic-credit-mark" />{moduleMessages.credit}

@@ -65,7 +65,7 @@ export function takesToolImages(state: ConnectionState): boolean {
   return state.status === 'connected' && state.toolImages === true && state.reads?.image === true;
 }
 
-// What TensorPass's free answers read: text only, since the free source that answers is not known ahead.
+// What TensorPass's free answers read: text only, since the model that answers is not known ahead.
 const FREE_READS: ReadableParts = { image: false, pdf: false };
 
 /**

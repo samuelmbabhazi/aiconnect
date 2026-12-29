@@ -77,8 +77,12 @@ export interface ModuleMessages extends LauncherMessages, ApprovalMessages {
   // The button of an answer's code block, and what it says once the code is copied.
   copyCode: string;
   codeCopied: string;
-  // The TensorPass credit at a module's foot, drawn when the site sets `credit`.
+  // The TensorPass credit at a module's foot, drawn when the site sets `credit`, after the line that says an AI can be
+  // wrong. Optional, as `toolsDone` is.
   credit: string;
+  mistakes?: string;
+  // The words of a link to a page of the site whose title no tool gave.
+  openPage?: string;
 }
 
 // Every word of a language, as the modules read them once the site's words are laid over the built in ones.
@@ -138,7 +142,9 @@ const enModules: ModuleWords = {
   nextImage: 'Next image',
   copyCode: 'Copy code',
   codeCopied: 'Copied',
-  credit: 'AI features powered by TensorPass',
+  credit: 'Powered by TensorPass',
+  mistakes: 'AI can make mistakes.',
+  openPage: 'this page',
 };
 
 const frModules: ModuleWords = {
@@ -196,7 +202,9 @@ const frModules: ModuleWords = {
   nextImage: 'Image suivante',
   copyCode: 'Copier le code',
   codeCopied: 'Copié',
-  credit: 'Fonctions IA fournies par TensorPass',
+  credit: 'Fourni par TensorPass',
+  mistakes: 'L\'IA peut faire des erreurs.',
+  openPage: 'cette page',
 };
 
 const heModules: ModuleWords = {
@@ -253,7 +261,9 @@ const heModules: ModuleWords = {
   nextImage: 'התמונה הבאה',
   copyCode: 'העתקת הקוד',
   codeCopied: 'הועתק',
-  credit: 'תכונות AI מופעלות על ידי TensorPass',
+  credit: 'מופעל על ידי TensorPass',
+  mistakes: 'בינה מלאכותית עלולה לטעות.',
+  openPage: 'העמוד הזה',
 };
 
 const arModules: ModuleWords = {
@@ -310,7 +320,9 @@ const arModules: ModuleWords = {
   nextImage: 'الصورة التالية',
   copyCode: 'نسخ الشيفرة',
   codeCopied: 'تم النسخ',
-  credit: 'ميزات الذكاء الاصطناعي من TensorPass',
+  credit: 'مدعوم من TensorPass',
+  mistakes: 'قد يخطئ الذكاء الاصطناعي.',
+  openPage: 'هذه الصفحة',
 };
 
 const zhModules: ModuleWords = {
@@ -367,7 +379,9 @@ const zhModules: ModuleWords = {
   nextImage: '下一张图片',
   copyCode: '复制代码',
   codeCopied: '已复制',
-  credit: 'AI 功能由 TensorPass 提供',
+  credit: '由 TensorPass 提供支持',
+  mistakes: 'AI 可能会出错。',
+  openPage: '此页面',
 };
 
 export const builtInModuleMessages: Record<Locale, ModuleWords> = {

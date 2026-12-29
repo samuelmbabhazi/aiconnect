@@ -197,6 +197,15 @@ test('the block writes the chat with the site\'s MCP server, return page and dev
   await expect(page.locator('script[src*="aiconnect-elements.js"]')).toHaveAttribute('defer', '');
 });
 
+test('the chat names the user signed in to the site by a hash, and says when nobody is', async ({ page }) => {
+  const element = page.locator('aiconnect-chat');
+  await page.goto(`${SITE}/ask-block/`);
+  await expect(element).toHaveAttribute('visitor', '');
+  await logInAsAdmin(page, SITE);
+  await page.goto(`${SITE}/ask-block/`);
+  await expect(element).toHaveAttribute('visitor', /^[0-9a-f]{12}$/);
+});
+
 test('the editor inserts the chat block and shows its settings', async ({ page }) => {
   await logInAsAdmin(page, SITE);
   await page.goto(`${SITE}/wp-admin/post-new.php`);

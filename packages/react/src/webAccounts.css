@@ -1,7 +1,6 @@
-/* The web accounts: the separator and the sign ins under the install step, in the connect window's card and under a module's
-   connection note, the step while the sign in window is open, and the account that answers. */
+/* The web accounts: the step while the sign in window is open, in the connect window's card and in a module, the
+   account that answers, and what the last sign in or sign out left to say. */
 
-.aic-web,
 .aic-web-step {
   display: flex;
   flex-direction: column;
@@ -9,64 +8,6 @@
   gap: 8px;
   font-family: var(--aic-font);
   text-align: center;
-}
-
-.aic-web[data-placement='window'] {
-  margin-top: 12px;
-}
-
-/* The line between the extension's offer and the sign ins, drawn as a rule on each side of its words. */
-.aic-web-separator {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 2px;
-  color: var(--aic-muted);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.aic-web-separator::before,
-.aic-web-separator::after {
-  content: '';
-  flex: 1;
-  min-width: 16px;
-  border-top: 1px solid var(--aic-border);
-}
-
-/* In a module, the install step and the sign ins share one card: the note's ground holds both. */
-.aic-connect-card {
-  width: 100%;
-  padding-bottom: 16px;
-  border-radius: 20px;
-  background: var(--aic-ground);
-}
-
-.aic-connect-card > .aic-note {
-  padding-bottom: 12px;
-  background: transparent;
-}
-
-.aic-web[data-placement='note'] {
-  width: 100%;
-  max-width: 360px;
-  margin: 0 auto;
-  padding: 0 18px;
-  gap: 6px;
-}
-
-/* A compact note starts its words and its button at the card's 16px edge, and the separator and the sign ins
-   under it start at the same edge and fill the card's width. */
-.aic-connect-card:has(> .aic-note[data-compact]) > .aic-web[data-placement='note'] {
-  max-width: none;
-  margin: 0;
-  padding: 0 16px;
-}
-
-.aic-web[data-placement='note'] .aic-web-button {
-  min-height: 40px;
-  font-size: 14px;
 }
 
 .aic-web-step {
@@ -244,8 +185,9 @@ svg.aic-web-mark {
 
 /* TensorPass's free answers, on a site with a site key: the line of the empty conversation, the count left under the
    last answer, and the invitation to sign in once they ended. The invitation reads as the next turn of the
-   conversation: the module's ground, its words at the start, TensorPass's sign in as the one filled button, and the
-   visitor's own AI under a separator. It rises into place once, as the answer above it ends. */
+   conversation: the module's ground, its words at the start, and the AIs the visitor may pick (connect/connect.css),
+   TensorPass's row filled. It rises into place once, as the answer above it ends. The same card holds the choices of
+   an empty conversation. */
 .aic-free-intro {
   max-width: 36ch;
   margin: 0 auto;
@@ -283,6 +225,10 @@ svg.aic-web-mark {
   margin-top: 12px;
 }
 
+.aic-empty .aic-invite {
+  margin: 0;
+}
+
 .aic-invite-copy {
   display: grid;
   gap: 4px;
@@ -305,33 +251,6 @@ svg.aic-web-mark {
   font-size: 14px;
   line-height: 1.45;
   text-wrap: pretty;
-}
-
-.aic-invite .aic-invite-primary {
-  gap: 10px;
-  width: 100%;
-  min-height: 46px;
-  margin: 4px 0 0;
-}
-
-.aic-invite-primary:focus-visible {
-  outline: 2px solid var(--aic-focus);
-  outline-offset: 3px;
-}
-
-.aic-invite .aic-web-separator {
-  margin: 4px 0 0;
-}
-
-.aic-invite-own {
-  display: grid;
-  gap: 8px;
-}
-
-.aic-invite-own .aic-web-button {
-  min-height: 42px;
-  font-size: 14px;
-  text-decoration: none;
 }
 
 .aic-invite .aic-web-failure {

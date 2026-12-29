@@ -4,6 +4,7 @@ export { ConnectButton } from './ConnectButton.tsx';
 export type { ConnectButtonProps } from './ConnectButton.tsx';
 export { useAiChat } from './useAiChat.ts';
 export type { AnswerFailure, AskedQuestion, ChatTurn, ToolActivity, UseAiChatOptions } from './useAiChat.ts';
+export type { SiteVisitor } from './siteVisitor.ts';
 export type { ToolApproval } from './chatApproval.ts';
 export type { ApprovalDetails } from './modules/parts/ApprovalCard.tsx';
 export type { ApprovalMessages } from './approvalMessages.ts';

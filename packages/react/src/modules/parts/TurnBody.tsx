@@ -1,6 +1,6 @@
 // What a turn shows under its question: the site's tools as they run, a thinking line until the first
-// words arrive, the answer as it streams, a line once the visitor stopped it, and the site's own result
-// cards. It reads the modules' copy alone, so a host draws it for a turn of its own.
+// words arrive, the answer as it streams, a line once the visitor stopped it, and, once it ended, the site's own
+// result cards. It reads the modules' copy alone, so a host draws it for a turn of its own.
 
 import type { PreparedAttachment } from '@tensorpass/aiconnect/attachments';
 import { useModuleCopy } from '../../ModuleCopyContext.ts';
@@ -8,6 +8,7 @@ import type { ChatTurn, ToolActivity } from '../../useAiChat.ts';
 import type { AiModuleProps } from '../types.ts';
 import { AnswerText } from './AnswerText.tsx';
 import { WaveIcon } from './icons.tsx';
+import type { PageNames } from './pageNames.ts';
 import { ToolActivityList } from './ToolActivity.tsx';
 
 // How a turn's tools are named, what a call that waits for the visitor will do, and how their results are drawn.
@@ -37,11 +38,15 @@ export interface TurnBodyProps {
   linkAllowed: (href: string) => boolean;
   // Every file the visitor added up to this turn.
   attachments: PreparedAttachment[];
+  // The site's pages by their names (pageNames.ts).
+  names?: PageNames;
 }
 
-export function TurnBody({ turn, live, stopped, view, linkAllowed, attachments }: TurnBodyProps) {
+export function TurnBody({ turn, live, stopped, view, linkAllowed, attachments, names }: TurnBodyProps) {
   const { moduleMessages } = useModuleCopy();
-  const results = view.renderToolResults?.(turn, { attachments });
+  // The cards wait for the end of the answer above them: drawn as each tool ended, they pushed the visitor down past
+  // words that were still arriving.
+  const results = live ? null : view.renderToolResults?.(turn, { attachments });
   return (
     <>
       <ToolActivityList tools={turn.tools} labels={view.toolLabels} live={live}
@@ -50,7 +55,7 @@ export function TurnBody({ turn, live, stopped, view, linkAllowed, attachments }
         <p className="aic-thinking"><WaveIcon size={16} className="aic-live-arcs" />{moduleMessages.thinking}</p>
       ) : null}
       <AnswerText text={turn.answer} streaming={live && Boolean(turn.answer)} linkAllowed={linkAllowed}
-        blocked={Boolean(turn.blocked)} />
+        blocked={Boolean(turn.blocked)} names={names} />
       {stopped ? <p className="aic-stopped"><i aria-hidden="true" />{moduleMessages.stopped}</p> : null}
       {results ? <div className="aic-results">{results}</div> : null}
     </>

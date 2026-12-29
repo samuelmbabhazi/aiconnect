@@ -13,6 +13,8 @@ import { AnswerCode } from './AnswerCode.tsx';
 import { Runs } from './AnswerRuns.tsx';
 import { AnswerTable } from './AnswerTable.tsx';
 import { hasArabicLetters } from './arabicLetters.ts';
+import { withoutPartialPath } from './pageNames.ts';
+import type { PageNames } from './pageNames.ts';
 import { mixedDirection } from './textDirection.ts';
 import type { Direction } from './textDirection.ts';
 
@@ -87,13 +89,18 @@ export interface AnswerTextProps {
   streaming: boolean;
   linkAllowed: (href: string) => boolean;
   blocked?: boolean;
+  // The site's pages by their names, for a path the answer writes alone.
+  names?: PageNames;
 }
 
-export function AnswerText({ text, streaming, linkAllowed, blocked }: AnswerTextProps) {
+export function AnswerText({ text, streaming, linkAllowed, blocked, names }: AnswerTextProps) {
   // The reader keeps the blocks of the text it read last as a cache. The blocks it gives depend on the text alone,
   // so a new answer in the same module, as in the search bar, never shows a block of the one before.
   const [read] = useState(createAnswerReader);
-  const blocks = useMemo(() => read(text, streaming, linkAllowed), [read, text, streaming, linkAllowed]);
+  const shown = streaming && names ? withoutPartialPath(text) : text;
+  const blocks = useMemo(
+    () => read(shown, streaming, linkAllowed, names), [read, shown, streaming, linkAllowed, names],
+  );
   if (blocks.length === 0) {
     return null;
   }

@@ -22,6 +22,10 @@
 // Every page with `AiConnectProvider` forgets the tab's conversations of a sign in that ended as soon as it sees the
 // state without it (`forgetEndedSignIns`), whichever chat it shows, or none.
 //
+// The AI account does not tell two people of one computer apart when the same wallet, or the free answers, answers
+// both. So the record also names the visitor signed in to the site's own accounts, when the site gives them
+// (siteVisitor.ts), and reaches no other one.
+//
 // The record holds the conversation's own id too (`conversationId`), 12 random bytes the chat draws as the
 // conversation starts, which each tool call and each resume passes to the tool source. `McpToolSource` keeps the task
 // of a call in the tab under that id and the call's id, so the task of one conversation answers no call of another
@@ -70,6 +74,8 @@ export interface SavedConversation {
   free?: boolean;
   // The id the chat drew as the conversation started, absent in a record an earlier version kept.
   conversationId?: string;
+  // The visitor signed in to the site as the conversation was kept, absent when nobody was or the site did not tell.
+  visitor?: string;
 }
 
 interface StoredConversation extends SavedConversation {
@@ -177,10 +183,10 @@ function joined(head: Omit<StoredConversation, 'turns' | 'exchanges'>, turns: st
 // message is serialized once, and none past the first turn that does not fit, so a long conversation costs the size
 // it keeps. Null when the record does not fit even empty of them.
 export function storedText(conversation: SavedConversation, limit = SAVED_CONVERSATION_LIMIT): string | null {
-  const { turns, exchanges, open, account, signInId, free, conversationId } = conversation;
+  const { turns, exchanges, open, account, signInId, free, conversationId, visitor } = conversation;
   const head = {
     format: CONVERSATION_FORMAT, account, ...(signInId && { signInId }), open, ...(free === true && { free }),
-    ...(conversationId && { conversationId }),
+    ...(conversationId && { conversationId }), ...(visitor && { visitor }),
   };
   const base = joined(head, [], []).length;
   const keptTurns = new JoinedList();
@@ -244,6 +250,7 @@ function isStored(value: unknown): value is StoredConversation {
     && (value.account === null || typeof value.account === 'string')
     && (value.signInId === undefined || typeof value.signInId === 'string')
     && (value.conversationId === undefined || typeof value.conversationId === 'string')
+    && (value.visitor === undefined || typeof value.visitor === 'string')
     && Array.isArray(value.turns) && value.turns.every(isTurn)
     && Array.isArray(value.exchanges) && value.exchanges.length === value.turns.length
     && value.exchanges.every(isExchange);
@@ -263,14 +270,14 @@ export function readConversation(key: string, storage: Storage | null = tabStora
     forgetSaved(key, storage);
     return null;
   }
-  const { open, account, signInId, free, conversationId } = stored;
+  const { open, account, signInId, free, conversationId, visitor } = stored;
   const { turns, exchanges } = withKeptCallIdsUnique(stored);
   const last = exchanges.length - 1;
   const completed = exchanges.map(
     (exchange, index) => withInterruptedResults(exchange, leavesWaiting && index === last),
   );
   return { turns, exchanges: completed, open, account, ...(signInId && { signInId }), ...(free === true && { free }),
-    ...(conversationId && { conversationId }) };
+    ...(conversationId && { conversationId }), ...(visitor && { visitor }) };
 }
 
 // Who answers a page: the web account, or null for the wallet, the id of its sign in, null for the wallet and the free

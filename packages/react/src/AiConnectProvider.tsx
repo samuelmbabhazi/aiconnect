@@ -13,7 +13,7 @@ import type { FailureMessages, Locale, ModuleMessages, PickerMessages } from './
 import { ModuleCopyContext, moduleCopyOf } from './ModuleCopyContext.ts';
 import { forgetEndedSignIns } from './savedConversation.ts';
 import { builtInWebMessages, webCopyOf } from './webAccountMessages.ts';
-import type { WebAccountMessages } from './webAccountMessages.ts';
+import type { WebAccountMessages, WebAccountWords } from './webAccountMessages.ts';
 
 interface AiConnectContextValue {
   client: AiConnect;
@@ -22,7 +22,7 @@ interface AiConnectContextValue {
   locale: Locale;
   messages: PickerMessages;
   moduleMessages: ModuleMessages;
-  webMessages: WebAccountMessages;
+  webMessages: WebAccountWords;
   failureMessages: FailureMessages;
   isPickerOpen: boolean;
   openPicker: () => void;

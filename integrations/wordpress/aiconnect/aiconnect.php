@@ -19,6 +19,14 @@ defined( 'ABSPATH' ) || exit;
 
 define( 'AICONNECT_VERSION', '0.2.1' );
 define( 'AICONNECT_FILE', __FILE__ );
+// The version WordPress writes in the addresses of the plugin's scripts. scripts/package.sh writes assets/version.php
+// with a hash of the scripts, so each release gets new addresses, and browsers and page caches that kept the
+// scripts of the previous release load the new ones. A copy of the plugin that was never packaged has no
+// assets/version.php, and its addresses carry the plugin's version.
+define(
+	'AICONNECT_SCRIPTS_VERSION',
+	is_readable( __DIR__ . '/assets/version.php' ) ? require __DIR__ . '/assets/version.php' : AICONNECT_VERSION
+);
 
 require_once __DIR__ . '/includes/class-aiconnect-script.php';
 require_once __DIR__ . '/includes/class-aiconnect-chat.php';

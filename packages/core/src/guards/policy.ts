@@ -43,6 +43,12 @@ export const DEFAULT_MAX_INPUT_LENGTH = 2000;
 
 export const DEFAULT_MAX_ATTACHMENT_TEXT = 200_000;
 
+// ForeignAddresses says what an answer does on a link or an email address from outside the conversation, on an image
+// and on HTML that loads or runs something. `stop` stops the answer, for a site that draws answers with a renderer of
+// its own. `text` lets the answer go on, for an interface that draws a link only where `linkAllowed` says so, and draws
+// no image and no HTML of an answer, as the modules do: the visitor then reads the words, and nothing loads or opens.
+export type ForeignAddresses = 'stop' | 'text';
+
 // QuestionStop names why a guard stopped a question.
 export type QuestionStop = 'empty' | 'too-long' | 'injection';
 

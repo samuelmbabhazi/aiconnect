@@ -5,7 +5,8 @@
  * answers from the site's posts and pages. Every chat carries the site key and the developer ID of the plugin's
  * settings, if any, and the plugin's sign in return page. Every chat keeps its conversation as the visitor moves from page to page, until
  * they start a new chat or close the tab, and the browser keeps it in a tab it reopens. The conversation goes on only
- * with the AI account that answered it.
+ * with the AI account that answered it, and only for the user signed in to the site as it was kept: the element
+ * carries a hash of the user's ID as its `visitor`, so after a sign out the next person in that tab starts empty.
  *
  * @package AIConnect
  */
@@ -86,7 +87,17 @@ final class AIConnect_Chat {
 		foreach ( array_filter( $element, 'strlen' ) as $name => $value ) {
 			$html .= sprintf( ' %s="%s"', $name, esc_attr( $value ) );
 		}
+		// Written even when it is empty, which says that nobody is signed in.
+		$html .= sprintf( ' visitor="%s"', esc_attr( self::visitor() ) );
 		return $html . '></aiconnect-chat>';
+	}
+
+	/**
+	 * The chat's `visitor`: a hash of the signed in user's ID, or an empty string when nobody is signed in.
+	 */
+	private static function visitor(): string {
+		$user = get_current_user_id();
+		return 0 === $user ? '' : substr( wp_hash( 'aiconnect-chat-' . $user ), 0, 12 );
 	}
 
 	private static function default_instructions(): string {

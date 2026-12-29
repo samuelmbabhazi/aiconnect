@@ -1,6 +1,6 @@
 # @tensorpass/aiconnect
 
-The core of AI Connect. Through the AI Wallet browser extension or the TensorPass app for iPhone and iPad (https://apps.apple.com/app/tensorpass/id6840627315), your site's AI features run on the AI account each visitor already pays for. The inference costs your site nothing. A visitor without either can sign in with OpenRouter, or with the TensorPass plan when you pass a site key. With a site key, a visitor signed in to nothing also gets 3 free answers in 24 hours, then the invitation to sign in ([free answers](https://github.com/tensorpass/aiconnect#free-answers-need-the-site-key)).
+This package is the core of AI Connect. Through the AI Wallet browser extension or the TensorPass app for iPhone and iPad (https://apps.apple.com/app/tensorpass/id6840627315), your site's AI features run on the AI account each visitor already pays for. The inference costs your site nothing. A visitor without either can sign in with OpenRouter, or with the TensorPass plan when you pass a site key. With a site key, a visitor signed in to nothing also gets free answers when they are available, then the invitation to sign in ([free answers](https://github.com/tensorpass/aiconnect#free-answers-need-the-site-key)).
 
 ```bash
 npm install @tensorpass/aiconnect

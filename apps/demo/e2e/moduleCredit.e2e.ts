@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const CREDIT = 'AI features powered by TensorPass';
+const CREDIT = 'Powered by TensorPass';
 const CREDIT_URL = 'https://tensorpass.app/?utm_source=localhost&utm_medium=referral&utm_campaign=ai_credit';
 
 // A wallet on the page before the site's code, as the extension and the app's browser give it, or one that
@@ -56,6 +56,7 @@ for (const { name, host } of SHOWN) {
 test('without a wallet the credit shows', async ({ page }) => {
   await page.goto('/?module=inline');
   await expect(creditOf(page)).toBeVisible();
+  await expect(page.locator('.aic-mistakes')).toHaveText('AI can make mistakes.');
 });
 
 test('inside the TensorPass app the credit is never drawn', async ({ page }) => {
@@ -68,7 +69,8 @@ test('inside the TensorPass app the credit is never drawn', async ({ page }) => 
 test('a wallet that announces itself late in the app takes the credit away', async ({ page }) => {
   await stubWallet(page, { host: 'app', late: true });
   await page.goto('/?module=inline');
-  await expect(page.getByRole('button', { name: 'Connect your AI' })).toBeVisible();
+  await expect(page.locator('.aic-choice').first()).toBeVisible();
+  await expect(page.locator('.aic-choice-tag')).toHaveCount(0);
   await expect(page.locator('.aic-credit')).toHaveCount(0);
 });
 

@@ -76,7 +76,7 @@ async function ask(chat: Locator, question: string) {
 // signIn signs in with OpenRouter from the sign in offer of the module `chat`, through the popup window.
 async function signIn(page: Page, chat: Locator) {
   const opened = page.waitForEvent('popup');
-  await chat.getByRole('button', { name: 'Sign in with OpenRouter' }).first().click();
+  await chat.getByRole('button', { name: 'Continue with OpenRouter' }).first().click();
   const popup = await opened;
   if (!popup.isClosed()) {
     await popup.waitForEvent('close');
@@ -307,7 +307,7 @@ test('a sign out in another tab ends the sign in of a tab whose localStorage is 
   await signOut(other, await openPopup(other));
   await expect(inline(page).locator('.aic-account')).toHaveCount(0);
   await ask(inline(page), 'Still here?');
-  await expect(inline(page).locator('.aic-web').getByRole('button', { name: 'Sign in with OpenRouter' }))
+  await expect(inline(page).getByRole('button', { name: 'Continue with OpenRouter' }))
     .toBeVisible();
   expect(chats.map(({ key }) => key)).toEqual(['key-A']);
 });

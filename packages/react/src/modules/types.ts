@@ -7,6 +7,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ApprovalSetting, GuardPolicy, ToolSource } from '@tensorpass/aiconnect';
 import type { AttachmentPolicy, PreparedAttachment } from '@tensorpass/aiconnect/attachments';
+import type { SiteVisitor } from '../siteVisitor.ts';
 import type { ChatTurn } from '../useAiChat.ts';
 import type { ApprovalDetails } from './parts/ApprovalCard.tsx';
 import type { ModuleCredit } from './parts/moduleCredit.ts';
@@ -58,18 +59,24 @@ export interface AiModuleProps {
   // classifier on the visitor's account settle each such call, `trust` runs them, and a policy adds the site's rules,
   // such as `{ tool: 'place_order', effect: 'ask' }` for an action it always confirms (@tensorpass/aiconnect/approval).
   approval?: ApprovalSetting;
+  // Who is signed in to the site's own accounts: an ID of the site's for them, null when nobody is, and left out while
+  // the site does not know yet. The conversation, the approvals and the question not sent yet of a visitor who signs
+  // out, or whom another one replaces, are forgotten. A site without accounts leaves it out.
+  visitor?: SiteVisitor;
   // What a call that waits for the visitor will do, drawn from the site's own data, such as the book and the price of
   // an order. The card shows the call's arguments as labelled fields without it.
   approvalDetails?: ApprovalDetails;
-  // Draws a turn's tool results the site's way, such as its own result cards, under the answer.
+  // Draws a turn's tool results the site's way, such as its own result cards, under the answer, once the
+  // answer ended.
   // The turn holds the answer and every tool call with its raw result.
   renderToolResults?: (turn: ChatTurn, context: ToolResultsContext) => ReactNode;
   // The site's own line under the question box, such as a credit or a privacy note. Nothing is drawn
   // without it.
   footer?: ReactNode;
-  // The TensorPass mark and the line "AI features powered by TensorPass" in the page's language, under the
-  // question box beside `footer`, linked to TensorPass with the site's host as the source. `{ href }` sends
-  // the link to the site's own address. Inside the TensorPass app, where the visitor already is, it stays out.
+  // The line "AI can make mistakes." and the TensorPass mark with "Powered by TensorPass", in the page's language,
+  // under the question box beside `footer`. The credit is linked to TensorPass with the site's host as the source.
+  // `{ href }` sends the link to the site's own address. Inside the TensorPass app, where the visitor already is, it
+  // stays out.
   credit?: ModuleCredit;
   // A name for the module's actions in the site's click analytics: the install and connect buttons, the
   // send button and the suggestions carry `data-analytics` with it, such as `chat-install` or `chat-send`.

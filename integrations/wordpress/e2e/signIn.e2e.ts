@@ -37,18 +37,18 @@ async function openChat(page: Page) {
   await expect(page.locator('aiconnect-chat')).toHaveAttribute('mcp', mcp);
   const chat = page.locator('aiconnect-chat[variant="inline"]');
   await expect(chat).toHaveAttribute('sign-in-callback', RETURN_PAGE);
-  await expect(chat.getByRole('button', { name: 'Sign in with OpenRouter' })).toBeVisible();
+  await expect(chat.getByRole('button', { name: 'Continue with OpenRouter' })).toBeVisible();
   return chat;
 }
 
-// Clicks Sign in with OpenRouter and answers the popup and the address OpenRouter's sign in was sent to.
+// Clicks Continue with OpenRouter and answers the popup and the address OpenRouter's sign in was sent to.
 async function startSignIn(page: Page) {
   const popupOpened = page.waitForEvent('popup');
   // The popup opens empty and goes to OpenRouter as soon as the PKCE challenge is ready.
   const authorizeSent = page.context().waitForEvent('request', (request) => (
     request.url().startsWith(`${AUTHORIZE_URL}?`)
   ));
-  await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+  await page.getByRole('button', { name: 'Continue with OpenRouter' }).click();
   const [popup, authorize] = await Promise.all([popupOpened, authorizeSent]);
   expect(authorize.frame().page()).toBe(popup);
   await popup.waitForLoadState();

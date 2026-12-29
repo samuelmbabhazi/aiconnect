@@ -89,3 +89,31 @@ export function takeDraft({ location, history }: DraftPage): string | null {
   }
   return draft;
 }
+
+// The tab's own storage, or null where the browser refuses it.
+function tabStorage(): Storage | null {
+  try {
+    return globalThis.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** `keepReloadDraft` keeps `question` in the tab for the reload that follows, when `carriedDraftOf` carries it. */
+export function keepReloadDraft(question: string, storage = tabStorage()): void {
+  const text = carriedDraftOf(question);
+  if (text) {
+    try {
+      storage?.setItem(DRAFT_KEY, text);
+    } catch {
+      // A tab whose storage is full reloads without the question.
+    }
+  }
+}
+
+/** `takeReloadDraft` returns the question a reload kept in the tab, or null, and removes it. */
+export function takeReloadDraft(storage = tabStorage()): string | null {
+  const draft = storage?.getItem(DRAFT_KEY) ?? null;
+  storage?.removeItem(DRAFT_KEY);
+  return draft;
+}

@@ -1,0 +1,118 @@
+/* The view a visitor picks their AI in: a row for each AI, its mark at the start. In a conversation it sits on
+   the invitation's ground (webAccounts.css), and in the connect window on the card itself. */
+.aic-choices {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  font-family: var(--aic-font);
+  text-align: start;
+}
+
+.aic-choice-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aic-choice-list li {
+  margin: 0;
+}
+
+.aic-choice {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--aic-field-edge);
+  border-radius: 12px;
+  background: var(--aic-surface);
+  color: var(--aic-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.aic-choice:hover {
+  border-color: var(--aic-ink);
+}
+
+.aic-choice:focus-visible {
+  outline: 2px solid var(--aic-focus);
+  outline-offset: 3px;
+}
+
+.aic-choice[data-primary] {
+  border-color: var(--aic-accent);
+  background: var(--aic-accent);
+  color: var(--aic-accent-ink);
+}
+
+.aic-choice-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--aic-chip);
+  color: var(--aic-chip-ink);
+}
+
+.aic-choice-mark :is(img, svg) {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.aic-choice-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.aic-choice-name small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.aic-choice-tag {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--aic-ground);
+  color: var(--aic-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.aic-choice-more {
+  justify-self: center;
+}
+
+.aic-choice-after {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--aic-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.aic-choice-after p {
+  margin: 0;
+}

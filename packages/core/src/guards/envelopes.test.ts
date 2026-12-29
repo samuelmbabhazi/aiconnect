@@ -7,6 +7,7 @@ import { linkAllowed } from './answerGuard.ts';
 import { systemPrompt } from './envelopes.ts';
 
 const SALT = 'a7b3f9e2c1d4';
+const NAMING = ' Write each link as [title of the page](address), and never show an address or a path on its own.';
 
 // The prompt's rule about links, for a site that lists `hosts`.
 function linkRuleOf(hosts: string[]): string {
@@ -17,18 +18,18 @@ function linkRuleOf(hosts: string[]): string {
 
 test('the prompt names each allowed host as the guard reads it and leaves out an entry that allows nothing', () => {
   assert.equal(linkRuleOf(['', 'Docs.Example.', 'a.example:8080', 'b.example']), '- Link only to pages of this site,'
-    + ' to pages of docs.example, b.example, or to addresses the site\'s tools returned, copied exactly.');
+    + ' to pages of docs.example, b.example, or to addresses the site\'s tools returned, copied exactly.' + NAMING);
 });
 
 test('the prompt names a host once however often and however the site wrote it', () => {
   assert.equal(linkRuleOf(['docs.example', 'DOCS.example', 'docs.example.', 'bücher.example']), '- Link only to pages'
     + ' of this site, to pages of docs.example, xn--bcher-kva.example, or to addresses the site\'s tools returned,'
-    + ' copied exactly.');
+    + ' copied exactly.' + NAMING);
 });
 
 test('a list whose every entry allows nothing names no other host', () => {
   assert.equal(linkRuleOf(['', 'a.example:8080', 'https://b.example', 'c.example/docs', 'user@d.example']),
-    '- Link only to pages of this site, or to addresses the site\'s tools returned, copied exactly.');
+    '- Link only to pages of this site, or to addresses the site\'s tools returned, copied exactly.' + NAMING);
 });
 
 test('the guard lets through a link to every host the prompt names', () => {

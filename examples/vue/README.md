@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-1. Open http://localhost:4607 in a browser with AI Wallet and one account connected in it, and choose **Connect your AI**. Without the wallet, choose **Sign in with OpenRouter**.
+1. Open http://localhost:4607 in a browser with AI Wallet and one account connected in it, and choose **Connect your AI**. Without the wallet, choose **Continue with OpenRouter**.
 2. Ask for "A calm book for tonight".
 
 The page shows the tool call, `search_books {"mood":"calm"}`, and then the answer, which names Piranesi or Gilead, the catalog's two calm books.

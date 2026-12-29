@@ -23,7 +23,7 @@ final class AIConnect_Script {
 			self::HANDLE,
 			plugins_url( 'assets/aiconnect-elements.js', AICONNECT_FILE ),
 			array(),
-			AICONNECT_VERSION,
+			AICONNECT_SCRIPTS_VERSION,
 			array(
 				'strategy'  => 'defer',
 				'in_footer' => true,

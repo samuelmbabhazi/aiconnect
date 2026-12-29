@@ -4,7 +4,8 @@
 // answer's error comes with a way to ask again, or, for a TensorPass account without a plan, the offer to
 // subscribe. On a site with a site key, the free answers left show under the last answer, and the invitation to sign
 // in once they ended (FreeAnswers.tsx), which takes the place of the error of an answer the end of the free answers
-// stopped. The view follows the answer down while the visitor stays at the bottom.
+// stopped. The view follows the answer as it is written (useFollowAnswer.ts), and all that goes under an answer comes
+// once the answer ended.
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
@@ -21,11 +22,9 @@ import { useActionAttribute } from './moduleAnalytics.ts';
 import { ArrowIcon } from './icons.tsx';
 import { TurnBody } from './TurnBody.tsx';
 import type { TurnView } from './TurnBody.tsx';
-import { endedFree } from './useModuleChat.ts';
+import { useFollowAnswer } from './useFollowAnswer.ts';
+import { endedFree, usedUp } from './useModuleChat.ts';
 import type { ModuleChat } from './useModuleChat.ts';
-
-// How close to the bottom, in pixels, the visitor counts as following the answer.
-const FOLLOW_DISTANCE = 56;
 
 interface QuestionProps {
   text: string;
@@ -102,38 +101,23 @@ function EmptyConversation({ intro, suggestions, onPick }: EmptyConversationProp
   );
 }
 
+interface AnswerErrorProps {
+  error: string;
+  // Something is used up and nothing broke, so the words come without the red of a failure.
+  spent: boolean;
+  onRetry: () => void;
+}
+
 // The last answer's error and Try again, which asks again and takes the error away; the field gets the focus.
-export function AnswerError({ error, onRetry }: { error: string; onRetry: () => void }) {
+export function AnswerError({ error, spent, onRetry }: AnswerErrorProps) {
   const { moduleMessages } = useAiConnect();
   const handoff = useFocusHandoff<HTMLButtonElement>();
   return (
-    <div className="aic-error" role="alert">
+    <div className="aic-error" data-spent={spent || undefined} role={spent ? 'status' : 'alert'}>
       <p>{error}</p>
       <button ref={handoff} type="button" className="aic-text-button" onClick={onRetry}>{moduleMessages.retry}</button>
     </div>
   );
-}
-
-// Keeps the log scrolled to its end while the visitor reads at the bottom, and lets them scroll up.
-// An empty conversation stays at its top, where its heading is.
-function useFollowAnswer(logRef: RefObject<HTMLDivElement | null>, chat: ModuleChat) {
-  const following = useRef(true);
-  const asked = chat.turns.length + (chat.pendingQuestion ? 1 : 0);
-  useEffect(() => {
-    following.current = true;
-  }, [asked]);
-  useEffect(() => {
-    const log = logRef.current;
-    if (log && asked > 0 && following.current) {
-      log.scrollTop = log.scrollHeight;
-    }
-  });
-  return () => {
-    const log = logRef.current;
-    if (log) {
-      following.current = log.scrollHeight - log.scrollTop - log.clientHeight < FOLLOW_DISTANCE;
-    }
-  };
 }
 
 // Marks the log with `data-scrolls` while it overflows, which no CSS selector can tell, for the inline chat's rule in
@@ -180,7 +164,8 @@ export interface ConversationProps extends TurnView {
 export function Conversation({ chat, intro, suggestions, ...view }: ConversationProps) {
   const { state } = useAiConnect();
   const offersPlans = offersPlan(chat.refusal, state);
-  const invites = chat.turns.length > 0 && !chat.pendingQuestion && freeEnded(state);
+  // The last free answer ends the free answers as it starts, so the invitation waits for its end.
+  const invites = chat.turns.length > 0 && !chat.busy && !chat.pendingQuestion && freeEnded(state);
   const logRef = useRef<HTMLDivElement>(null);
   const onScroll = useFollowAnswer(logRef, chat);
   useScrollsMark(logRef);
@@ -194,7 +179,7 @@ export function Conversation({ chat, intro, suggestions, ...view }: Conversation
           <li key={index} className="aic-turn">
             <Question text={turn.question} attachments={turn.attachments} unread={turn.unread} />
             <TurnBody turn={turn} view={view} stopped={Boolean(turn.stopped)} linkAllowed={chat.linkAllowed}
-              live={chat.busy && index === chat.turns.length - 1} attachments={attachments[index]} />
+              live={chat.busy && index === chat.turns.length - 1} attachments={attachments[index]} names={chat.names} />
           </li>
         ))}
         {chat.pendingQuestion ? (
@@ -208,7 +193,7 @@ export function Conversation({ chat, intro, suggestions, ...view }: Conversation
       {invites ? <FreeInvitation /> : null}
       {offersPlans ? <PlanOffer onActive={chat.retry} weekUsed={chat.refusal === 'free_week_used'} /> : null}
       {chat.error && !offersPlans && !(invites && endedFree(chat.refusal)) ? (
-        <AnswerError error={chat.error} onRetry={chat.retry} />
+        <AnswerError error={chat.error} spent={usedUp(chat.refusal)} onRetry={chat.retry} />
       ) : null}
     </div>
   );

@@ -9,6 +9,8 @@
 
 import { keepAllowedLinks, readLines } from './answerMarkdown.ts';
 import type { AnswerBlock } from './answerMarkdown.ts';
+import { namePages } from './pageNames.ts';
+import type { PageNames } from './pageNames.ts';
 
 /** A reading of an answer, and where the next reading of a longer text resumes. */
 export interface AnswerReading {
@@ -71,7 +73,9 @@ export function readAnswer(text: string, streaming: boolean, previous?: AnswerRe
   return { text, blocks, settled: from.settled + next, offset: offsets[line], afterBlank };
 }
 
-export type AnswerReader = (text: string, streaming: boolean, allowed: (href: string) => boolean) => AnswerBlock[];
+export type AnswerReader = (
+  text: string, streaming: boolean, allowed: (href: string) => boolean, names?: PageNames,
+) => AnswerBlock[];
 
 interface Checked {
   shown: AnswerBlock;
@@ -79,10 +83,11 @@ interface Checked {
   refused: boolean;
 }
 
-// The block with the links `allowed` refuses turned into their words, and whether it refused one.
-function check(block: AnswerBlock, allowed: (href: string) => boolean): Checked {
+// The block with the site's pages by their names and the links `allowed` refuses turned into their words, and
+// whether it refused one.
+function check(block: AnswerBlock, allowed: (href: string) => boolean, names?: PageNames): Checked {
   let refused = false;
-  const [shown] = keepAllowedLinks([block], (href) => {
+  const [shown] = keepAllowedLinks([names ? namePages(block, names) : block], (href) => {
     const verdict = allowed(href);
     refused ||= !verdict;
     return verdict;
@@ -98,16 +103,19 @@ function check(block: AnswerBlock, allowed: (href: string) => boolean): Checked 
  * A block whose links `allowed` all allowed keeps that verdict while `allowed` is the same function. The
  * conversation's guard gives each conversation its own function, and what it allows only grows as the visitor
  * writes and tools answer, so a link it allowed stays allowed. A block with a link it refused is checked again at
- * every call, since a tool's answer may allow that link later.
+ * every call, since a tool's answer may allow that link later. Every block is checked again once `names` changes, as
+ * when a tool named another page.
  */
 export function createAnswerReader(): AnswerReader {
   let reading: AnswerReading | undefined;
   let checkedWith: ((href: string) => boolean) | undefined;
+  let namedWith: PageNames | undefined;
   let checked = new WeakMap<AnswerBlock, Checked>();
-  return (text, streaming, allowed) => {
+  return (text, streaming, allowed, names) => {
     reading = readAnswer(text, streaming, reading);
-    if (allowed !== checkedWith) {
+    if (allowed !== checkedWith || names !== namedWith) {
       checkedWith = allowed;
+      namedWith = names;
       checked = new WeakMap();
     }
     return reading.blocks.map((block) => {
@@ -115,7 +123,7 @@ export function createAnswerReader(): AnswerReader {
       if (known && !known.refused) {
         return known.shown;
       }
-      const fresh = check(block, allowed);
+      const fresh = check(block, allowed, names);
       checked.set(block, fresh);
       return fresh.shown;
     });

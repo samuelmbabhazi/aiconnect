@@ -1,8 +1,7 @@
 // The TensorPass app played for the tests of the local connection: the app's side of each port, as
 // LOCAL_CONNECTION.md of the app describes it, the browser's storage, address and loopback permission, and the
 // pages of a tab that hands the session over and of another tab of the site that takes a landing. The app checks
-// the page's proof of the origin and opens its landing for a binding it does not keep; the plays of the transition
-// are the app 0.2.2, of protocol 1, and the app 0.2.4, of protocol 2 with no origin proof.
+// the page's proof of the origin and opens its landing for a binding it does not keep.
 
 import assert from 'node:assert/strict';
 import {
@@ -21,18 +20,13 @@ export const PAGE = 'https://shop.example/books?q=sea&lang=fr#top';
 export const INTENT = /^intent:\/\/tensorpass\.app\/open\?url=([^&]+)&session=([\w-]+)&key=([\w-]+)&binding=([\w-]+)#Intent;scheme=https;package=app\.tensorpass\.aiwallet;end$/;
 export const BINDING_KEY = 'tensorpass.localConnection.binding';
 
-// `greet` is the app, which checks the page's proof of the origin. `protocol1` is the app of protocol 1, the
-// TensorPass app 0.2.2, whose hello proves nothing and which answers the page's probe. `noOrigin` is the app 0.2.4,
-// which speaks protocol 2 with no origin proof and closes a socket whose ready frame is anything but
-// `{ ready: true }`. `squat` is another app holding the port that greets with a key of its own, `squat1` one that
-// does so in protocol 1, `bare` one that greets in protocol 2 with no proof, `relay` one that passes on the hello
-// the app makes on the next port, `replay` one that sends a hello the app made for another socket, and `stall` one
-// that takes the connection and never answers it.
-type PortPlay =
-  'refuse' | 'greet' | 'protocol1' | 'noOrigin' | 'squat' | 'squat1' | 'bare' | 'relay' | 'replay' | 'stall';
-
-// The plays where the app itself answers on the socket.
-const APP_PLAYS: readonly PortPlay[] = ['greet', 'protocol1', 'noOrigin'];
+// `greet` is the app, which checks the page's proof of the origin. `protocol1` is an app of protocol 1, whose hello
+// proves nothing, and `noOrigin` one of protocol 2 whose hello declares no origin proof: the TensorPass apps before
+// 0.2.5, which the page takes no more. `squat` is another app holding the port that greets with a key of its own,
+// `bare` one that greets in protocol 2 with no proof, `relay` one that passes on the hello the app makes on the next
+// port, `replay` one that sends a hello the app made for another socket, and `stall` one that takes the connection
+// and never answers it.
+type PortPlay = 'refuse' | 'greet' | 'protocol1' | 'noOrigin' | 'squat' | 'bare' | 'relay' | 'replay' | 'stall';
 
 // A socket the test plays the app's side of: it opens, greets or refuses, and records what the page sends.
 export class PlayedSocket extends EventTarget {
@@ -111,7 +105,7 @@ export class PlayedApp {
 
   /** The last socket the app answered on, else the last socket the page opened. */
   get socket(): PlayedSocket {
-    return this.sockets.findLast((socket) => APP_PLAYS.includes(socket.play)) ?? this.sockets[this.sockets.length - 1];
+    return this.sockets.findLast((socket) => socket.play === 'greet') ?? this.sockets[this.sockets.length - 1];
   }
 
   socketCount(count: number): Promise<void> {
@@ -143,27 +137,17 @@ export class PlayedApp {
     }
     socket.dispatchEvent(new Event('open'));
     socket.deliver(JSON.stringify(await this.helloOf(socket.url, play)));
-    if (APP_PLAYS.includes(play)) {
+    if (play === 'greet') {
       this.sentSeq = 0;
       this.readSeq = 0;
-    }
-    if (play === 'greet' || play === 'noOrigin') {
       await this.confirm(socket, await this.read() as ReadyFrame);
-    }
-    if (play === 'protocol1') {
-      const { request } = await this.read() as { request: { id: string; method: string } };
-      assert.equal(request.method, 'status');
-      await this.reply({ event: { id: request.id, kind: 'result', result: { connected: true } } });
     }
   }
 
-  // Answers the page's ready frame with the app's own, or closes the socket: the app 0.2.4 takes `{ ready: true }`
-  // alone, and the app takes a frame that proves the origin.
+  // Answers a ready frame that proves the origin with the app's own, or closes the socket.
   private async confirm(socket: PlayedSocket, ready: ReadyFrame): Promise<void> {
     this.readyFrames.push(ready);
-    const taken = socket.play === 'noOrigin'
-      ? JSON.stringify(ready) === JSON.stringify({ ready: true }) : await this.originProven(ready);
-    if (taken) {
+    if (await this.originProven(ready)) {
       await this.reply(this.liveness ? { ready: true, liveness: 1 } : { ready: true });
     } else {
       socket.close();
@@ -201,8 +185,6 @@ export class PlayedApp {
       case 'squat':
         return { type: 'hello', key: toBase64url((await createPageKeys()).keys.publicKey), version: 2,
           proof: toBase64url(randomBytes(32)) };
-      case 'squat1':
-        return { type: 'hello', key: toBase64url((await createPageKeys()).keys.publicKey), version: 1 };
       case 'bare':
         return { type: 'hello', key, version: 2 };
       case 'relay':

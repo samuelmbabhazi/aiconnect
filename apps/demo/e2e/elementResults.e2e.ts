@@ -1,7 +1,7 @@
 // The cards a page without React draws for a turn's tool results, through the `renderToolResults` property of
 // <aiconnect-chat> and <aiconnect-search>. The page is the Web Components page, whose `search_books` tool runs on the
 // demo's MCP server. A played wallet answers each question with a call to it, then with a text that streams piece by
-// piece as the test lets it, so a test reads the card while the answer still streams.
+// piece as the test lets it, so a test reads that the card waits for the end of the answer.
 
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
@@ -139,14 +139,16 @@ async function openChat(page: Page): Promise<Locator> {
 test('a chat draws the node its renderToolResults returns, under the answer', async ({ page }) => {
   const chat = await openChat(page);
   await ask(chat, 'A calm book');
-  await streamAll(page);
+  await stream(page, PIECES.length);
   await expect(chat.locator('.aic-answer')).toHaveText(ANSWER);
+  await expect(chat.locator('.shelf')).toHaveCount(0);
+  await stream(page, 1);
   await expect(shelves(chat).locator('p')).toHaveText(CALM_BOOKS);
   const answer = await chat.locator('.aic-answer').boundingBox();
   const shelf = await shelves(chat).boundingBox();
   expect(shelf!.y).toBeGreaterThanOrEqual(answer!.y + answer!.height);
   const calls = await page.evaluate(() => (window as unknown as PlayedWindow).calls);
-  expect(calls[0]).toEqual({ question: 'A calm book', results: [], attachments: 0 });
+  expect(calls.map(({ results }) => results.length)).not.toContain(0);
 });
 
 test('a search bar draws the node its renderToolResults returns, and a new search replaces it', async ({ page }) => {
@@ -175,26 +177,26 @@ test('the page\'s own styles reach the card', async ({ page }) => {
   await expect(shelves(chat)).toHaveCSS('border-top', '7px solid rgb(1, 2, 3)');
 });
 
-test('the card stays in place while the answer streams and through the next question', async ({ page }) => {
+test('the card stays in place while the next answer streams', async ({ page }) => {
   const chat = await openChat(page);
   await ask(chat, 'A calm book');
+  await streamAll(page);
   const note = chat.getByRole('textbox', { name: 'Note' });
   await note.fill('for tonight');
   await chat.getByRole('button', { name: 'Order' }).click();
+  await ask(chat, 'One more');
+  await stream(page, 1);
   await note.focus();
-  await streamAll(page);
-  await expect(chat.locator('.aic-answer')).toHaveText(ANSWER);
+  await stream(page, 1);
   await expect(note).toBeFocused();
   await expect(note).toHaveValue('for tonight');
-  await expect(chat.getByRole('button', { name: 'Ordered' })).toBeVisible();
-  await ask(chat, 'One more');
-  await streamAll(page);
+  await stream(page, PIECES.length - 1);
   await expect(shelves(chat)).toHaveCount(2);
   await expect(note.first()).toHaveValue('for tonight');
   await expect(chat.getByRole('button', { name: 'Ordered' })).toHaveCount(1);
 });
 
-test('a card that follows the answer is drawn again as the answer changes it', async ({ page }) => {
+test('a card that follows the answer is drawn from the whole answer', async ({ page }) => {
   const chat = await openChat(page);
   await chat.evaluate((target) => Object.assign(target, {
     renderToolResults: (turn: { answer: string }) => {
@@ -209,9 +211,7 @@ test('a card that follows the answer is drawn again as the answer changes it', a
     },
   }));
   await ask(chat, 'A calm book');
-  await stream(page, 1);
-  await expect(shelves(chat).locator('li')).toHaveText(['Piranesi']);
-  await stream(page, PIECES.length);
+  await streamAll(page);
   await expect(shelves(chat).locator('li')).toHaveText(CALM_BOOKS);
 });
 
@@ -235,14 +235,12 @@ test('a card is drawn again once a tool returns, for the data its markup does no
   await expect(chat.getByRole('button', { name: '1 returned' })).toBeVisible();
 });
 
-test('a node the page keeps and changes itself stays in place', async ({ page }) => {
+test('a node the page keeps and changes itself shows the whole answer\'s words', async ({ page }) => {
   const chat = await openChat(page);
   await chat.evaluate((target) => {
     const card = document.createElement('section');
     const words = document.createElement('p');
-    const note = document.createElement('input');
-    note.setAttribute('aria-label', 'Note');
-    card.append(words, note);
+    card.append(words);
     Object.assign(target, {
       renderToolResults: (turn: { answer: string }) => {
         words.textContent = `${turn.answer.length} letters`;
@@ -251,13 +249,8 @@ test('a node the page keeps and changes itself stays in place', async ({ page })
     });
   });
   await ask(chat, 'A calm book');
-  await stream(page, 1);
-  await expect(chat.getByText(`${PIECES[0].length} letters`)).toBeVisible();
-  const note = chat.getByRole('textbox', { name: 'Note' });
-  await note.focus();
-  await stream(page, PIECES.length);
+  await streamAll(page);
   await expect(chat.getByText(`${ANSWER.length} letters`)).toBeVisible();
-  await expect(note).toBeFocused();
 });
 
 test('a fragment, a text node and null draw as the page gives them', async ({ page }) => {

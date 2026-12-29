@@ -20,7 +20,7 @@
 
 ## Add it to your site
 
-Start with the site's TensorPass site key, which [The site key](#the-site-key) covers. One command creates it, after you sign in to TensorPass in the browser it opens. The command needs [Node.js](https://nodejs.org), which brings `npx`. Without Node.js, create the same key on the page Your sites at https://plan.tensorpass.app/sites.
+Start by getting a TensorPass site key for your website (see [The site key](#the-site-key)). One command creates it, after you sign in to TensorPass in the browser it opens. The command needs [Node.js](https://nodejs.org), which brings `npx`. Without Node.js, create the same key on the page Your sites at https://plan.tensorpass.app/sites.
 
 ```bash
 npx @tensorpass/aiconnect site-key shop.example
@@ -58,7 +58,7 @@ Every site that uses AI Connect needs its site key. The key is public: it starts
 
 | With the key | What the visitor or the site gets |
 | --- | --- |
-| Free answers | A visitor who has neither AI Wallet nor a signed in account gets 3 answers in 24 hours on the site, with no install and no sign in, then the invitation to sign in ([Free answers need the site key](#free-answers-need-the-site-key)). |
+| Free answers | A visitor who has neither AI Wallet nor a signed in account can get free answers on the site, with no install and no sign in, then the invitation to sign in ([Free answers need the site key](#free-answers-need-the-site-key)). Free answers depend on availability. |
 | Sign in with TensorPass | The connect window offers the TensorPass plan beside OpenRouter ([web accounts](#visitors-without-ai-wallet-web-accounts)). |
 | Explore | The TensorPass app suggests the site in its browser, once the domain states the key. |
 | The connector | TensorPass's connector for Claude and ChatGPT reaches the site's MCP tools at the address the page announces. |
@@ -266,7 +266,7 @@ With the Web Components, one script tag adds every module to a page, and no buil
   system="You answer questions about this site."></aiconnect-chat>
 ```
 
-To self-host instead, serve `dist/aiconnect-elements.js` from the npm package `@tensorpass/aiconnect-elements` with your site's files and point the script tag at it, for example `src="/aiconnect-elements.js"`. A page whose elements name an MCP server also needs `dist/aiconnect-mcp.js` of the same release in the same folder, since the script loads it there on the first question. When that folder is on another host than the page, its server must send the `Access-Control-Allow-Origin` header with the file, as jsDelivr does, or each question fails. Version 0.1.27 weighs 1,047 KB on jsDelivr, about 302 KB with gzip, measured on 24 December 2026. A page with a tight script budget can load `aiconnect-loader.js` first. This file, under 10 KB and about 4 KB with gzip, draws the chat's button and loads the full script when the visitor points at the button or presses it. The [Web Components guide](https://tensorpass.app/docs/modules/web-components) lists every attribute.
+To self-host instead, serve `dist/aiconnect-elements.js` from the npm package `@tensorpass/aiconnect-elements` with your site's files and point the script tag at it, for example `src="/aiconnect-elements.js"`. A page whose elements name an MCP server also needs `dist/aiconnect-mcp.js` of the same release in the same folder, since the script loads it there on the first question. When that folder is on another host than the page, its server must send the `Access-Control-Allow-Origin` header with the file, as jsDelivr does, or each question fails. Version 0.1.30 weighs 760 KB on jsDelivr, about 225 KB with gzip, measured on 29 December 2026. A page with a tight script budget can load `aiconnect-loader.js` first. This file, under 10 KB and about 4 KB with gzip, draws the chat's button and loads the full script when the visitor points at the button or presses it. The [Web Components guide](https://tensorpass.app/docs/modules/web-components) lists every attribute.
 
 When your site's data should answer, add your MCP server's address as `mcp` on each element:
 
@@ -321,7 +321,7 @@ A static site without an MCP server gives the chat its tools through the element
 
 When `callTool` throws, the model reads the exception as a `Tool error: ` result.
 
-The element's `renderToolResults` property draws your own cards for a turn's tool results, under the answer. It takes the turn and `{ attachments }`, the files the visitor added so far, and returns a DOM node, or `null` to draw nothing.
+The element's `renderToolResults` property draws your own cards for a turn's tool results, under the answer once the answer ended. It takes the turn and `{ attachments }`, the files the visitor added so far, and returns a DOM node, or `null` to draw nothing.
 
 ```html
 <script>
@@ -400,15 +400,15 @@ The Web Components take the page as `data-sign-in-callback` on their script tag 
 
 ### Free answers need the site key
 
-Since 17 December 2026, a site that passes its site key answers a visitor who has no wallet and no account signed in. The first questions go to TensorPass's free answers: 3 answers in 24 hours for each visitor on each site. The visitor types and gets an answer, with no install and no sign in. The modules show how many free answers are left under each answer. After the third, they invite the visitor to sign in: TensorPass first, then the visitor's own AI through AI Wallet, as the extension on a computer and the app on a phone, then OpenRouter. A question asked after the free answers stays on screen under the invitation and goes out once the visitor signs in, and so does an answer the free answers ended after its tools ran. Both wait for a sign in the visitor starts from that page, or for the wallet ([What does a visitor without AI Wallet see?](#what-does-a-visitor-without-ai-wallet-see)).
+Since 17 December 2026, a site that passes its site key answers a visitor who has no wallet and no account signed in. The first questions go to TensorPass's free answers, which depend on availability. The visitor types and gets an answer, with no install and no sign in. The modules show how many free answers are left under each answer. When none is left, they invite the visitor to sign in: TensorPass first, then the visitor's own AI through AI Wallet, as the extension on a computer and the app on a phone, then OpenRouter. A question asked after the free answers stays on screen under the invitation and goes out once the visitor signs in, and so does an answer the free answers ended after its tools ran. Both wait for a sign in the visitor starts from that page, or for the wallet ([What does a visitor without AI Wallet see?](#what-does-a-visitor-without-ai-wallet-see)).
 
-A visitor who signs in to TensorPass without a plan gets 5 free answers a week, counted across every site, from Monday 00:00 UTC. After the fifth, the chat offers TensorPass's plans with `free_week_used`, and the question goes out once a plan is active.
+A visitor who signs in to TensorPass without a plan can also get free answers when they are available. When none is left, the chat offers TensorPass's plans with `free_week_used`, and the question goes out once a plan is active.
 
 A site without a site key gets no free answers, and its visitors see the install step and the sign ins as before. The free answers need nothing else from the site: the modules and `useAiChat` send the questions on their own. `useAiChat()` returns `answering`, true while a question gets an answer from the wallet, an account or the free answers, and `free`, with the count left or the reason the free answers ended. The connection state carries the same `free` in `noWallet`, and `answeringState(state)` from `@tensorpass/aiconnect` gives the connection a question goes out on.
 
 TensorPass's gateway counts and limits the free answers on its side, where no page can change them, and the site key works only from its own domain.
 
-An admin panel, a back office or any page behind the site's own login turns the free answers off with `freeAnswers: false`. Its questions and its tools' results carry the site's own data, customers' orders or internal notes, and the free answers send them to free models whose providers may train on them. With `freeAnswers: false` the page keeps everything else the key gives: Sign in with TensorPass, Explore and the connector. A visitor signed in to nothing sees the install step and the sign ins, as on a site without a key. The Web Components take it as `free-answers="false"` on the element or `data-free-answers="false"` on their script tag.
+An admin panel, a back office or any page behind the site's own login turns the free answers off with `freeAnswers: false`. Its questions and its tools' results carry the site's own data, customers' orders or internal notes, and the free answers send them to an AI provider, which may use them to train its models. With `freeAnswers: false` the page keeps everything else the key gives: Sign in with TensorPass, Explore and the connector. A visitor signed in to nothing sees the install step and the sign ins, as on a site without a key. The Web Components take it as `free-answers="false"` on the element or `data-free-answers="false"` on their script tag.
 
 ```ts
 const client = new AiConnect({ siteKey: 'tpk_...', freeAnswers: false });
@@ -662,9 +662,10 @@ While a module takes the whole screen, Back on an Android phone closes it and le
 | `approval` | Tool approval: `'ask'`, `'auto'`, `'trust'` or a policy with rules, and with the site's `verifyAction` and `requestCosign` for `verify` and `cosign` rules. Off when left out. See [Tool approval](#tool-approval). |
 | `approvalDetails` | What a call that waits for the visitor will do, drawn from your data. Without it, the card shows each argument the call sends as a labelled field, null and an empty text included. |
 | `renderToolResults` | Your own cards for a turn's tool results. Its second argument holds every file the visitor added so far. On a Web Component it is a property that returns a DOM node. See [Web Components quickstart](#web-components-quickstart-for-sites-without-react). |
-| `credit` | The TensorPass mark and the line "AI features powered by TensorPass" under the question box, in the page's language, linked to TensorPass with your host as the source. `{ href }` points the link at your own page. Inside the TensorPass app, where the visitor already is, it is left out. |
+| `credit` | The line "AI can make mistakes." and the TensorPass mark with "Powered by TensorPass" under the question box, in the page's language, linked to TensorPass with your host as the source. `{ href }` points the link at your own page. Inside the TensorPass app, where the visitor already is, it is left out. |
 | `footer` | Your own line under the question box, such as a privacy note, drawn before the credit. Nothing is drawn without it. |
 | `attachments` | Images, PDFs and text files the visitor drops, pastes or attaches, and dictation. `{}` takes every kind. A file the visitor attaches, such as a list someone else wrote, can ask the model for a tool call, as a tool's result can, so a site that turns attachments on and has a tool that writes data or spends money needs an approval rule for that tool (see [Tool approval](#tool-approval)). |
+| `visitor` | Who is signed in to your site's accounts: your own ID for them, `null` when nobody is, and left out while your page does not know yet. A visitor who signs out, or whom another one replaces, leaves no conversation and no approval behind. The Web Components take `visitor="<id>"`, and `visitor=""` when nobody is signed in. See [Sites with their own accounts](#sites-with-their-own-accounts). |
 | `analytics` | A name for the module's actions in your click analytics. |
 
 The [modules guide](https://tensorpass.app/docs/modules) documents each form and its opening options.
@@ -680,6 +681,28 @@ Every chat keeps its conversation for the rest of the tab's visit. On a site whe
 5. The files the visitor attached are kept as their name and size, without their data, and so are the images your tools returned. An answer that failed before the model asked for any tool is left out. An answer that failed, was stopped, was blocked by the guards or was still running when the visitor left keeps the calls and results saved before, so the next page's model reads that an order was placed. An answer the guards blocked is kept as your safe answer. Each turn is kept with the messages it added to the conversation, so the next page shows the turns its model reads, whatever became of their calls: run, declined, refused by a `deny` rule or interrupted. Past one million characters, the oldest turns give way with their messages.
 6. The conversation is forgotten when the visitor presses New chat, and when a page that was connected during the visit loses the connection: the visitor signs out of a web account or disconnects your site in the wallet. A sign out of a web account on any page of the tab or in another tab, a sign in its provider ended and another sign in that replaced it forget every conversation the tab kept for that sign in, on the first page under `AiConnectProvider` that sees it, whatever chat that page shows. The modules and `useAiChat` start the chat again as the sign in that answered it ends. A second sign in ends nothing while it runs: a visitor who cancels it keeps the chat, and the chat starts again once the new sign in is stored. The chat drops its turns and stops the answer it was running, and the modules empty the text and the files of their question box and the question of the search bar. The session of the sign in that ended sends no request after it ended, so a tool loop still running sends the next visitor's account none of the conversation. A chat React kept hidden in an `Activity`, as Next.js does with Cache Components, starts again once it is shown. A chat on a page the browser gives back from its back/forward cache starts again as the page shows. A page that has not connected yet keeps the conversation and takes it back once it connects. A page that loads while the wallet is locked answers `disconnected` until the visitor unlocks it, and an Android phone answers `noWallet` until the TensorPass app answers the page. The browser keeps `sessionStorage` on disk with the tab, so a tab reopened with Ctrl+Shift+T or Cmd+Shift+T, and a browser that restores its last session, take the conversation back.
 `useAiChat` returns `restored`, true once the page took a conversation back. A turn whose answer failed before the model asked for any tool carries `failed: true`.
+
+### Sites with their own accounts
+
+Two people can use one computer after each other with the same AI Wallet, or both with the free answers. The AI account is then the same for both, so a site whose visitors sign in tells the chat who is signed in with `visitor`.
+
+```tsx
+// `session` is undefined while the page reads it, and `session.user` is null when nobody is signed in.
+<AiChatPanel system={system} mcp="/api/mcp" visitor={session && (session.user?.id ?? null)} />
+```
+
+```html
+<aiconnect-chat variant="panel" mcp="/api/mcp" system="…" visitor="u_4821"></aiconnect-chat>
+<aiconnect-chat variant="panel" mcp="/api/mcp" system="…" visitor=""></aiconnect-chat> <!-- nobody is signed in -->
+```
+
+1. The record names the visitor it was kept for, and a page gives it back to that visitor alone. A page with another visitor, or with none, forgets it. This holds in every tab of your site as its page loads, and after a session that ended with no sign out.
+2. On a page that stays, the chat starts again as its visitor signs out or another one signs in. It drops its turns, the calls the visitor chose to always approve, the question not sent yet and its files, and it stops the answer it was running.
+3. A conversation started before the visitor signed in goes on with them.
+4. While `visitor` is left out, the page shows and sends nothing of a conversation kept for someone, and leaves it for the page that tells. Give `null` once your page knows that nobody is signed in.
+5. Give `visitor` on every page that shows the chat, with an ID that means nothing outside your site. It stays in the browser: the chat keeps it in the tab's `sessionStorage` and sends it to no model and no server.
+
+`useAiChat` and the search bar take the same `visitor`. The WordPress plugin gives it by itself.
 
 ## Theming with the `--aic-*` tokens
 
@@ -729,7 +752,7 @@ export function Site({ client }: { client: AiConnect }) {
       // For a right to left script, such as Urdu or Persian, set dir: 'rtl' here and in moduleMessages.
       messages={{ ...builtInMessages.en, dir: 'ltr', title: 'Conecta tu IA', connectButton: 'Conectar {wallet}' }}
       moduleMessages={{ ...builtInModuleMessages.en, dir: 'ltr', placeholder: 'Escribe tu pregunta', send: 'Enviar' }}
-      webMessages={{ ...builtInWebMessages.en, signInWith: 'Iniciar sesión con {account}', cancel: 'Cancelar' }}
+      webMessages={{ ...builtInWebMessages.en, signOut: 'Cerrar sesión', cancel: 'Cancelar' }}
       failureMessages={{
         ...failures,
         codes: {
@@ -794,35 +817,24 @@ The wallet keeps the accounts in an encrypted vault on the visitor's computer or
 
 On an Android phone, the page reaches the TensorPass app over a WebSocket on the phone's loopback, where another app of the phone can listen on one of the ports 47760 to 47769 before TensorPass does. The page opens each socket with a challenge of 16 random bytes. The app's hello of protocol 2 carries an HMAC-SHA256 of that challenge and the app's port, under a key derived from the session's ECDH secret, so another app cannot forge a hello of protocol 2: it lacks the page's public key, which travels only in the intent address the TensorPass app receives.
 
-For the transition to protocol 2 decided on 14 December 2026, the page also takes the hello of protocol 1, which the TensorPass app 0.2.2 on Google Play says and which proves nothing, until the first release after 28 December 2026. The page keeps the ports that answer with protocol 1 and turns to them only when no app on the ten ports proves itself with protocol 2. It then sends the first of them a sealed `status` request, takes it once the app seals an answer within 10 seconds, and otherwise closes it and tries the next. Another app on a local port that greets with protocol 1 cannot seal that answer, since it lacks the page's public key, so it cannot pass for the wallet. Until that release, such an app:
+The page takes no app older than TensorPass 0.2.5 for Android, whose hello does not declare that it checks the site's origin. Another app that greets the page without the proof gets no frame of it. It still sees the site's origin and when the visitor uses it, since the page opens a socket on each port in turn. A socket holds the session only after the page's sealed ready frame, and the app closes a socket that stays silent for 10 seconds.
 
-1. cannot read the page's sealed `status` request, and receives no other request;
-2. cannot use the session through the TensorPass app;
-3. sees the site's origin and when the visitor uses it, which protocol 2 also exposes during the scan of the ports;
-4. delays the connection to a TensorPass app of protocol 1 on a later port by the 10 seconds the page waits for its answer;
-5. can hold the session's only socket at the TensorPass app 0.2.2, which accepts one socket per session, with a socket of protocol 1. The app 0.2.3 lets a page of protocol 2 take the session from a socket of protocol 1. A socket of protocol 2 holds the session only after the page's sealed ready frame, and the app closes a socket that stays silent for 10 seconds.
-
-The TensorPass app takes a session only once the page's sealed ready frame proves the site's origin with its binding or a landing's code, as the paragraph on Android above says, so another app that sends the TensorPass app a hand over with a site's address gets no working session. Its hello declares that it checks the proof (`originProof: 1`), and the page then always sends it. The owner decided on 15 December 2026 that a ready frame without that proof follows the window of protocol 1, until the first releases after 28 December 2026. Until then:
-
-1. The page sends the ready frame `{ ready: true }` with no proof to an app whose hello declares no `originProof`, since the TensorPass app 0.2.3 and 0.2.4 close a socket whose ready frame holds anything more.
-2. The TensorPass app that checks the proof takes a ready frame without it, and a socket of protocol 1, only for a hand over that named no binding, as the SDK before this release sends it, and only for a site whose binding it does not keep yet. Such a socket holds the session weakly, and a page that proves the origin takes the session from it.
-3. Another app can therefore still use the visitor's AI accounts as a site whose pages run an SDK before this release, by handing the TensorPass app the site's address with a key of its own and proving nothing, as it could before. A site on this SDK gives the TensorPass app its binding at the visitor's first Use TensorPass, after which the app refuses for that site every socket that proves no origin.
-4. The app closes a socket whose ready frame carries a proof it cannot check, during the transition as after it.
+The TensorPass app takes a session only once the page's sealed ready frame proves the site's origin with its binding or a landing's code, as the paragraph on Android above says, so another app that sends the TensorPass app a hand over with a site's address gets no working session. Its hello declares that it checks the proof (`originProof: 1`), and the page then always sends it. The app closes a socket whose ready frame carries a proof it cannot check.
 
 A request to the TensorPass app on the phone has time limits once the app declares them in its sealed ready frame (`liveness: 1`): the app sends an `alive` event as soon as it accepts a request and every 15 seconds until it answers, and the page fails the request with `wallet_stopped` when no event comes within 10 seconds or 60 seconds pass after the last one, with no total limit, so a model that thinks for minutes keeps its answer. A web account's chat ends after 300 seconds with no byte from the provider, with `provider_down` before any text and `answer_interrupted` after it.
 
 A web account, which a visitor without the wallet signs in to on the page, works another way: its credential is kept in the site's `localStorage`, where the site's scripts can read it, and the page calls OpenRouter or TensorPass's gateway itself. A TensorPass token from a site lasts 15 minutes, answers chats only and only from that site's origin, and the visitor removes the site's access from their TensorPass account page.
 
-TensorPass's free answers, on a site with a site key, read a fingerprint of the visitor's device, which the page sends only as a SHA-256 hash, and TensorPass's gateway keeps no IP address or fingerprint as it received them. The questions sent for free go to the free tiers of AI providers through TensorPass's gateway, and some of these providers may use the questions to train their models. The answers come back named `free`, with no provider or model.
+TensorPass's free answers, on a site with a site key, read a fingerprint of the visitor's device, which the page sends only as a SHA-256 hash, and TensorPass's gateway keeps no IP address or fingerprint as it received them. The questions sent for free go through TensorPass's server to an AI provider, which may use them to train its models. The answers come back named `free`, with no provider or model.
 
-The modules and `useAiChat` run guards on each conversation, and they need no setup. Each conversation draws a random salt that marks the start and the end of your instructions and of each tool result. Text planted in your data therefore reaches the model as data. A question that tries to replace your instructions stops before it reaches the model. So does a question or an attached text over the length cap, and the visitor reads that it is too long and can be shortened. The question guard reads English, French, Hebrew, Arabic and simplified Chinese, and `questionPatterns` in `guards` adds your own patterns for the other languages your visitors write in. An answer stops at its first unsafe piece, and your safe answer replaces it. Unsafe pieces include a repeat of your instructions, a link outside the hosts you allow and a name you keep internal. The [security model](https://tensorpass.app/docs/security) and the [guards page](https://tensorpass.app/docs/modules/guards) describe each check.
+The modules and `useAiChat` run guards on each conversation, and they need no setup. Each conversation draws a random salt that marks the start and the end of your instructions and of each tool result. Text planted in your data therefore reaches the model as data. A question that tries to replace your instructions stops before it reaches the model. So does a question or an attached text over the length cap, and the visitor reads that it is too long and can be shortened. The question guard reads English, French, Hebrew, Arabic and simplified Chinese, and `questionPatterns` in `guards` adds your own patterns for the other languages your visitors write in. An answer stops at its first unsafe piece, and your safe answer replaces it. Unsafe pieces are a repeat of your instructions and a name or a content you keep internal. Since 0.1.30, a link outside the hosts you allow, an image, an email address or an HTML tag no longer stops an answer of the modules. The module shows the words of such a link and draws no link, image or HTML. An interface of your own that draws links with `linkAllowed`, and no image and no HTML, gets the same behavior with `foreignAddresses: 'text'` in `useAiChat` or `createChatGuard`. Without this option, such an answer stops. The [security model](https://tensorpass.app/docs/security) and the [guards page](https://tensorpass.app/docs/modules/guards) describe each check.
 
 ## Content Security Policy
 
 A site that sends a Content-Security-Policy lets its pages reach, in `connect-src`, every address AI Connect calls from the browser:
 
 1. the site's MCP server, usually on its own origin (`'self'`);
-2. `https://openrouter.ai` and `https://plan.tensorpass.app`, when the site offers the web accounts (Sign in with OpenRouter and Sign in with TensorPass);
+2. `https://openrouter.ai` and `https://plan.tensorpass.app`, when the site offers the web accounts (Continue with OpenRouter and Continue with TensorPass);
 3. the TensorPass app on an Android phone, which Use TensorPass reaches over a WebSocket on the phone's loopback, on one of the ports 47760 to 47769.
 
 A page that loads the Web Components script, or the loader, from jsDelivr also allows that origin for scripts, since a policy such as `default-src 'self'` or `script-src 'self'` blocks the script before any of the `connect-src` entries above matters, and the chat never appears:
@@ -890,11 +902,11 @@ AI Wallet supports ChatGPT, Claude, Gemini, Grok, Muse, GLM, Qwen, MiniMax, Kimi
 
 ### What does a visitor without AI Wallet see?
 
-On a site that passes its site key, the visitor types and gets TensorPass's free answers, 3 in 24 hours, then the invitation to sign in to TensorPass or to use their own AI ([free answers](#free-answers-need-the-site-key)). Without a site key, or once the free answers ended, the modules show an install step with a button named after the visitor's browser, such as "Add to Chrome", which opens the browser's store listing or the AI Wallet page, or the TensorPass app on a phone, and under it the sign ins of the web accounts: TensorPass when the site passes its site key, and OpenRouter. A question typed before the install or the sign in stays on screen and goes out once the visitor is connected. A question that waits for a sign in goes out with a sign in that started on the page while the module was shown, from a module or from your own code's `client.signIn`, or with the sign in the page found as it loaded. Since 0.1.28, the module drops the question when a sign in it did not see start connects the page, as one made in another tab, while the browser kept the page in its back/forward cache, or while React kept the module hidden in an `Activity`. The page cannot tell such a sign in from the next visitor's. A visitor who left the page and signed in elsewhere asks the question again once back.
+On a site that passes its site key, the visitor types and gets TensorPass's free answers when they are available, then the invitation to sign in to TensorPass or to use their own AI ([free answers](#free-answers-need-the-site-key)). Without a site key, or once the free answers ended, the modules show one list of accounts: TensorPass when the site passes its site key, ChatGPT, Claude, OpenRouter, and More providers. TensorPass and OpenRouter sign in on the page. ChatGPT, Claude and the other providers carry the tag "Extension", or "App" on a phone. A click on one of them opens the page of the extension for the visitor's browser, or the app on a phone. After the installation, the button "Reload the page" below the list loads the page again. In a browser with AI Wallet, the first row is Continue with AI Wallet, for the accounts the visitor added before, and each other row opens the wallet on the AI picked. A question typed before the sign in stays on screen and goes out once the visitor is connected. A question typed before the reload comes back in the question box. A question that waits for a sign in goes out with a sign in that started on the page while the module was shown, from a module or from your own code's `client.signIn`, or with the sign in the page found as it loaded. Since 0.1.28, the module drops the question when a sign in it did not see start connects the page, as one made in another tab, while the browser kept the page in its back/forward cache, or while React kept the module hidden in an `Activity`. The page cannot tell such a sign in from the next visitor's. A visitor who left the page and signed in elsewhere asks the question again once back.
 
 ### What if a visitor has no AI account at all?
 
-On a site that passes its site key, the visitor gets 3 free answers in 24 hours with no account, then 5 free answers a week once signed in to TensorPass, counted across every site. The wallet's first screen offers accounts for newcomers: TensorPass's monthly plan, which needs no other account, and free ChatGPT and Muse accounts the visitor creates while signing in.
+On a site that passes its site key, the visitor can get free answers with no account, and more once signed in to TensorPass. Free answers depend on availability. The wallet's first screen offers accounts for newcomers: TensorPass's monthly plan, which needs no other account, and free ChatGPT and Muse accounts the visitor creates while signing in.
 
 ### Can I keep my OpenAI SDK, Vercel AI SDK or LangChain code?
 
@@ -910,14 +922,14 @@ Desktop Chrome, Edge, Brave and Opera run the same build from the Chrome Web Sto
 
 | Browser | What the visitor sees | Where the wallet comes from |
 | --- | --- | --- |
-| Chrome, Edge, Brave or Opera on a computer | "Add to Chrome", or the name of the visitor's browser | [Chrome Web Store](https://chromewebstore.google.com/detail/ai-wallet/gkmgamdkmlidbjfmheeghkcjdofdafge) |
-| Firefox on a computer | "Add to Firefox" | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-wallet/) |
-| Safari on a Mac | "Add to Safari", which opens https://tensorpass.app/wallet?browser=safari, and a line on Always Allow on Every Website for a visitor who already added the wallet | The App Store's iPad build of the TensorPass app, Designed for iPad and Not verified for macOS; the app built for the Mac is not on the store yet |
+| Chrome, Edge, Brave or Opera on a computer | "Add the extension to Chrome", or the name of the visitor's browser | [Chrome Web Store](https://chromewebstore.google.com/detail/ai-wallet/gkmgamdkmlidbjfmheeghkcjdofdafge) |
+| Firefox on a computer | "Add the extension to Firefox" | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-wallet/) |
+| Safari on a Mac | "Add the extension to Safari", which opens https://tensorpass.app/wallet?browser=safari, and a line on Always Allow on Every Website for a visitor who already added the wallet | The App Store's iPad build of the TensorPass app, Designed for iPad and Not verified for macOS; the app built for the Mac is not on the store yet |
 | Safari on an iPhone or an iPad | "Get the TensorPass app", and the same Always Allow line, which on an iPhone starts from Safari's Page Menu button. On an iPad presenting as a Mac, "Open in TensorPass" too, since Firefox on an iPad sends the same user agent and gets this step | [App Store](https://apps.apple.com/app/tensorpass/id6840627315), iOS and iPadOS 27.2 or later |
 | Chrome, Firefox, Edge or another browser on an iPhone, and Chrome, Edge or another browser on an iPad | "Open in Safari" and "Open in TensorPass" on iOS 17 and later, "Open in TensorPass" alone before, and alone on an iPad presenting as a Mac, the default, whose user agent names no iPadOS version | The TensorPass app |
 | Chrome, Samsung Internet, Edge, Opera, Brave or another Chromium browser on Android | "Use TensorPass", which opens the TensorPass app, or its Google Play listing when the app is missing | [Google Play](https://play.google.com/store/apps/details?id=app.tensorpass.aiwallet) |
-| Firefox for Android | "Add to Firefox" | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-wallet/) |
-| A web view inside another app | "Install AI Wallet", which opens https://tensorpass.app/wallet | None in the web view |
+| Firefox for Android | "Add the extension to Firefox" | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-wallet/) |
+| A web view inside another app | "Install the extension", which opens https://tensorpass.app/wallet | None in the web view |
 
 ### Who sees the conversation?
 

@@ -1,11 +1,12 @@
 <?php
 /**
  * The plugin's two settings on the AI Connect page under Settings. The site's TensorPass site key gives a visitor
- * without AI Wallet 3 free answers in 24 hours and the TensorPass sign in, and lists the site in Explore; without
- * one, the chat offers OpenRouter alone and the page writes a warning to the browser's console. The page Your sites
- * at https://plan.tensorpass.app/sites and the command `npx @tensorpass/aiconnect site-key <domain>` issue one. The developer ID is the Solana or Bitcoin
- * address of the developer who set the chat up, which earns them a share of the plan payments of the subscribers
- * the site brings. Both are public: the plugin writes them into the pages that show a chat.
+ * without AI Wallet free answers when they are available and the TensorPass sign in, and lists the site in Explore;
+ * without one, the chat offers OpenRouter alone and the page writes a warning to the browser's console. The page Your
+ * sites at https://plan.tensorpass.app/sites and the command `npx @tensorpass/aiconnect site-key <domain>` issue one.
+ * The developer ID is the Solana or Bitcoin address of the developer who set the chat up, which earns them a share of
+ * the plan payments of the subscribers the site brings. Both are public: the plugin writes them into the pages that
+ * show a chat.
  *
  * @package AIConnect
  */
@@ -98,7 +99,7 @@ final class AIConnect_Settings {
 		);
 		printf(
 			'<p class="description">%1$s <a href="https://plan.tensorpass.app/sites">%2$s</a></p>',
-			esc_html__( 'Every site needs its key. It gives a visitor without AI Wallet 3 free answers in 24 hours and the TensorPass sign in, and lists the site in Explore in the TensorPass app. Without a key, the chat offers OpenRouter alone to those visitors.', 'aiconnect' ),
+			esc_html__( 'Every site needs its key. It gives a visitor without AI Wallet free answers when they are available and the TensorPass sign in, and lists the site in Explore in the TensorPass app. Without a key, the chat offers OpenRouter alone to those visitors.', 'aiconnect' ),
 			esc_html__( 'Get the key for this site.', 'aiconnect' )
 		);
 	}

@@ -1,9 +1,9 @@
 // The button a module that opens over the page puts where the site places it, such as in its
-// header: the wallet's wave mark and the module's name. The side panel and the full page use it.
+// header: the TensorPass mark and the module's name. The side panel and the full page use it.
 
 import type { RefObject } from 'react';
 import { useAiConnect } from '../AiConnectProvider.tsx';
-import { WaveIcon } from './parts/icons.tsx';
+import { BrandMark } from '../BrandMark.tsx';
 
 export interface LauncherProps {
   label: string;
@@ -18,7 +18,7 @@ export function Launcher({ label, open, controls, onClick, launcherRef }: Launch
   return (
     <button ref={launcherRef} type="button" className="aic-launcher" dir={moduleMessages.dir} aria-expanded={open}
       aria-controls={controls} data-connected={state.status === 'connected' || undefined} onClick={onClick}>
-      <WaveIcon size={18} className="aic-launcher-mark" />
+      <BrandMark className="aic-launcher-mark" />
       {label}
     </button>
   );

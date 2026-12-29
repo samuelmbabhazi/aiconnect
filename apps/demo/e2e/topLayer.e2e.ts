@@ -56,13 +56,19 @@ async function visit(page: Page, { name, path }: Module) {
   }
 }
 
-// Opens the module, waits for its opening animation and reads its box. The layer must sit in the top layer.
+// Waits for the layer to be on the screen and its opening animation to end: the animation's transform holds a fixed box
+// inside the layer.
+async function opened(layer: Locator) {
+  await expect(layer).toBeVisible();
+  await layer.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+}
+
+// Opens the module and reads its box. The layer must sit in the top layer.
 async function openedBox(page: Page, module: Module) {
   const layer = module.layer(page);
   await module.opener(page).click();
-  await expect(layer).toBeVisible();
+  await opened(layer);
   expect(await layer.evaluate((node) => node.matches(':popover-open'))).toBe(true);
-  await layer.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
   const box = await layer.boundingBox();
   return box ? [box.x, box.y, box.width, box.height].map(Math.round) : [];
 }
@@ -102,7 +108,14 @@ test('the panel, the popup and the page play their opening animation as they ent
     await page.goto(`/?module=${module}`);
     await page.locator(layer).evaluate((node) => {
       const started: string[] = [];
-      node.addEventListener('animationstart', (event) => started.push((event as AnimationEvent).animationName));
+
+      node.addEventListener('animationstart', (event) => {
+        // Descendants have their own animations, which bubble to the layer.
+        if (event.target === node) {
+          started.push((event as AnimationEvent).animationName);
+        }
+      });
+
       Object.assign(window, { started });
     });
     await page.locator(opener).click();
@@ -167,6 +180,7 @@ test('the lightbox of a question\'s image shows above the panel in the top layer
   await page.goto('/?module=panel&attachments');
   await trap(page, '.shop-head', 'backdrop-filter: blur(8px)');
   await page.locator('.aic-launcher').click();
+  await opened(page.locator('.aic-panel'));
   await page.locator('.aic-composer input[type="file"]').setInputFiles({
     name: 'cover.png', mimeType: 'image/png', buffer: PIXEL,
   });

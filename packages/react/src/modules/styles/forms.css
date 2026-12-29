@@ -87,13 +87,42 @@
   left: 0;
 }
 
+/* The opening buttons while their chat is open: the launcher is pressed in, and the floating button's mark turns into
+   a close mark. */
+.aic-launcher[aria-expanded='true'] {
+  background: var(--aic-fill, color-mix(in srgb, var(--aic-ink) 7%, var(--aic-surface)));
+  box-shadow: 0 0 0 1px var(--aic-border);
+  transform: none;
+}
+
+.aic-fab-mark,
+.aic-fab-close {
+  transition: opacity 200ms ease, transform 280ms var(--aic-m-ease);
+}
+
+.aic-fab-close {
+  display: grid;
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+.aic-fab[data-open] .aic-fab-mark {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+
+.aic-fab[data-open] .aic-fab-close {
+  opacity: 1;
+  transform: none;
+}
+
 .aic-popup {
   position: fixed;
   right: 20px;
-  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
   z-index: var(--aic-layer);
   width: min(var(--aic-popup-width), calc(100vw - 32px));
-  height: min(var(--aic-popup-height), calc(100dvh - 120px));
+  height: min(var(--aic-popup-height), calc(100dvh - 110px));
   overflow: hidden;
   border: 1px solid var(--aic-border);
   border-radius: var(--aic-radius);
@@ -177,7 +206,7 @@
   height: 40px;
 }
 
-.aic-page .aic-empty:has(.aic-note) .aic-empty-ring {
+.aic-page .aic-empty:has(:is(.aic-note, .aic-invite)) .aic-empty-ring {
   display: none;
 }
 
@@ -188,10 +217,9 @@
   letter-spacing: -0.03em;
 }
 
-/* The connection step under the suggestions, whichever form it takes: the wallet's note alone, the card holding
-   the note and the sign ins, or the step of a sign in in progress. The page's empty conversation centres its
-   children, so the cap and the surface go on the step's outer element, and a note inside the card fills it. */
-.aic-page .aic-empty > :is(.aic-note, .aic-connect-card, .aic-web-step) {
+/* The connection step under the suggestions, whichever form it takes: the AIs the visitor may pick, the wallet's
+   note, or the step of a sign in in progress. */
+.aic-page .aic-empty > :is(.aic-note, .aic-invite, .aic-web-step) {
   max-width: 460px;
   background: var(--aic-surface);
   box-shadow: var(--aic-m-raise);

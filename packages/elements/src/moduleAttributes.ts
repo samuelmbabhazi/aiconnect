@@ -6,7 +6,8 @@
 // the default caps, and `credit` alone draws the credit with its link to TensorPass. The module's
 // heading is `heading`, since `title` would show as the browser's tooltip over the whole element. `approval` takes the
 // mode of tool approval, `ask`, `auto` or `trust`; a policy with rules, whose `when` is a function, goes through the
-// element's `approval` property (ModuleElement.tsx).
+// element's `approval` property (ModuleElement.tsx). `visitor` holds the site's ID of the visitor signed in to its
+// accounts, and `visitor=""` says that nobody is.
 
 import type { ApprovalMode, ApprovalSetting, GuardPolicy, ToolSource } from '@tensorpass/aiconnect';
 import type { AttachmentPolicy } from '@tensorpass/aiconnect/attachments';
@@ -17,7 +18,7 @@ import type { AiModuleProps, Locale, ModuleCredit } from '@tensorpass/aiconnect-
 
 export const SHARED_ATTRIBUTES = [
   'system', 'mcp', 'tool-images', 'heading', 'intro', 'placeholder', 'suggestions', 'tool-labels', 'locale', 'guards',
-  'attachments', 'credit', 'approval',
+  'attachments', 'credit', 'approval', 'visitor',
 ];
 
 function jsonAttribute<T>(element: HTMLElement, name: string, valid: (value: unknown) => value is T): T | undefined {
@@ -180,6 +181,7 @@ export function moduleProps(element: HTMLElement): Omit<AiModuleProps, 'tools'> 
     attachments: switchAttribute(element, 'attachments', {}, isAttachmentPolicy),
     credit: switchAttribute<ModuleCredit>(element, 'credit', true, isCreditLink),
     approval: approvalOf(element),
+    visitor: element.getAttribute('visitor')?.trim(),
   };
 }
 

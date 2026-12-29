@@ -9,7 +9,9 @@
 // it, and a result that is not JSON gives no address at all. A tool's address and the answer's are compared
 // as the browser resolves them, so the answer may write the same page another way. While the answer streams,
 // a link or an address still being written is left for the next check, so a host is judged once it is complete.
-// Every address is read with the URL parser, which resolves it as the browser does on a click.
+// Every address is read with the URL parser, which resolves it as the browser does on a click. An interface that draws
+// links through `linkAllowed`, and no image and no HTML, asks for `foreignAddresses: 'text'`: images, links, email
+// addresses and HTML then stop no answer, and every other check still does.
 //
 // The links are read as a site's own renderer would draw them, since a site may render the answer with its own
 // Markdown or HTML renderer: Markdown links, images, reference definitions and autolinks with every spelling a
@@ -20,7 +22,7 @@
 // too.
 
 import { AnswerReading, patternsOf } from './answerStream.ts';
-import type { AnswerVerdict, GuardPolicy } from './policy.ts';
+import type { AnswerVerdict, ForeignAddresses, GuardPolicy } from './policy.ts';
 
 export { emailAllowed, leadsToSitePage, linkAllowed } from './answerLinks.ts';
 export { createAnswerStream } from './answerStream.ts';
@@ -37,6 +39,9 @@ export interface AnswerContext {
   toolResults?: readonly string[];
   // The page's own origin, whose pages an answer may always link to.
   origin?: string;
+  // What the answer does on a link or an email address from outside the conversation, on an image and on HTML; `stop`
+  // when left out.
+  foreignAddresses?: ForeignAddresses;
   // The answer is still streaming.
   partial?: boolean;
 }

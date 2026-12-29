@@ -168,3 +168,9 @@
 .aic-error .aic-text-button {
   color: inherit;
 }
+
+/* A limit reached or a credit used is no failure, so its words keep the text's own colours. */
+.aic-error[data-spent] {
+  background: var(--aic-ground);
+  color: var(--aic-ink);
+}

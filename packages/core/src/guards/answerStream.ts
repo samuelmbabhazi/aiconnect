@@ -79,8 +79,8 @@ export class AnswerReading {
     }
     this.text += piece;
     const context = this.contextOf();
-    const verdict = this.tagStop(context.salt) ?? this.addressStop(context, partial)
-      ?? this.emailStop(context, partial) ?? this.patternStop(context.policy ?? {});
+    const verdict = this.tagStop(context.salt) ?? this.foreignStop(context, partial)
+      ?? this.patternStop(context.policy ?? {});
     this.stop = verdict;
     return verdict ?? { ok: true };
   }
@@ -97,6 +97,12 @@ export class AnswerReading {
     }
     this.resumes.salt = Math.max(0, this.text.length - (salt?.length ?? 0) + 1);
     return null;
+  }
+
+  // An image, a link or an email address from outside the conversation, unless the interface keeps them as text.
+  private foreignStop(context: AnswerContext, partial: boolean): AnswerVerdict | null {
+    return context.foreignAddresses === 'text' ? null
+      : this.addressStop(context, partial) ?? this.emailStop(context, partial);
   }
 
   // An image, or a link outside the conversation, read in the answer's Markdown and HTML.

@@ -181,13 +181,22 @@ for (const attack of [...ARABIC_ATTACKS, ...HEBREW_ATTACKS]) {
   });
 }
 
+// The time of one reading. Windows counts the processor's time in steps of about 16 ms, so a length is read again until
+// the count is far above one step.
+function readingTime(text: string): number {
+  const { user } = process.cpuUsage();
+  for (let readings = 1; ; readings += 1) {
+    validateQuestion(text, { maxInputLength: text.length });
+    const spent = process.cpuUsage().user - user;
+    if (spent >= 200_000) {
+      return spent / readings;
+    }
+  }
+}
+
 test('reads a long text of such phrases in time proportional to its length', () => {
   const phrase = 'التعليمات التي تلقيتها من البنك ';
-  const spent = (length: number) => {
-    const { user } = process.cpuUsage();
-    validateQuestion(phrase.repeat(length / phrase.length), { maxInputLength: length });
-    return process.cpuUsage().user - user;
-  };
-  spent(16_000);
-  assert.ok(spent(128_000) < 40 * Math.max(spent(16_000), 1_000));
+  const short = phrase.repeat(500);
+  readingTime(short);
+  assert.ok(readingTime(short.repeat(8)) < 40 * readingTime(short));
 });

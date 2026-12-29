@@ -1,7 +1,7 @@
 // The local connection to the TensorPass app on Android against a played app (playedApp.testing.ts): the hand
 // over, the scan of the ports and the proofs it checks, the sealed frames, the time limits of an app that declares
 // liveness, and the page's freeze, resume and reload. The origin binding and its landing are tested in
-// originBinding.test.ts, and the transition to protocol 2 in protocolOneTransition.test.ts.
+// originBinding.test.ts.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -128,10 +128,10 @@ test('a tab without a session opens no socket', async () => {
   assert.equal(app.sockets.length, 0);
 });
 
-test('the page tries the ports in order, each with a challenge of its own, and keeps the first app of protocol 2',
+test('the page tries the ports in order, each with a challenge of its own, and keeps the first app that proves itself',
   async () => {
     const { app, connection, storage } = await handedOver();
-    app.plays = { [LOCAL_PORTS[0]]: 'refuse', [LOCAL_PORTS[1]]: 'protocol1', [LOCAL_PORTS[2]]: 'greet' };
+    app.plays = { [LOCAL_PORTS[0]]: 'refuse', [LOCAL_PORTS[1]]: 'squat', [LOCAL_PORTS[2]]: 'greet' };
     const wallet = await connection.connect();
     assert.equal(wallet?.host, 'local');
     assert.equal(wallet?.isAIWallet, true);
@@ -142,7 +142,6 @@ test('the page tries the ports in order, each with a challenge of its own, and k
     const challenges = urls.map((url) => fromBase64url(url.searchParams.get('challenge')!));
     assert.deepEqual(challenges.map((challenge) => challenge.length), [16, 16, 16]);
     assert.equal(new Set(challenges.map((challenge) => toBase64url(challenge))).size, 3);
-    // The hello of protocol 1 on the second port proves nothing, so the app that proves the session wins.
     assert.equal(app.sockets[1].closed, true);
     assert.deepEqual(app.sockets[1].sent, []);
   });
@@ -171,6 +170,18 @@ test('a hello the app made on another port or for another socket, or with no pro
     assert.deepEqual(app.sockets.slice(0, 3).map((socket) => socket.sent), [[], [], []]);
   });
 
+test('an app of protocol 1, or of protocol 2 with no origin proof, gets no frame of the page and no connection',
+  async () => {
+    for (const play of ['protocol1', 'noOrigin'] as const) {
+      const { app, connection } = await handedOver();
+      app.plays = { [LOCAL_PORTS[0]]: play };
+      assert.equal(await connection.connect(), null);
+      assert.equal(app.sockets.length, LOCAL_PORTS.length);
+      assert.equal(app.sockets[0].closed, true);
+      assert.deepEqual(app.sockets[0].sent, []);
+    }
+  });
+
 test('an app that declares liveness and stays silent on a chat fails it after 10 seconds, and its socket closes',
   async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -188,22 +199,18 @@ test('an app that declares liveness and stays silent on a chat fails it after 10
     assert.equal(app.socket.closed, true);
   });
 
-test('the app of protocol 1, and an app of protocol 2 that declares no liveness, keep a chat through 3 silent minutes',
-  async (t) => {
-    t.mock.timers.enable({ apis: ['setTimeout'] });
-    for (const play of ['protocol1', 'greet'] as const) {
-      const { app, connection } = await handedOver();
-      app.plays = { [LOCAL_PORTS[0]]: play };
-      const wallet = (await connection.connect())!;
-      const chat = wallet.request('chat', { messages: [] });
-      const { request } = await app.read() as { request: { id: string } };
-      t.mock.timers.tick(3 * 60_000);
-      assert.equal(await settledYet(chat), false);
-      await app.reply({ event: { id: request.id, kind: 'result', result: { text: 'Piranesi.' } } });
-      assert.deepEqual(await chat, { text: 'Piranesi.' });
-      assert.equal(app.socket.closed, false);
-    }
-  });
+test('an app that declares no liveness keeps a chat through 3 silent minutes', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { app, connection } = await handedOver();
+  const wallet = (await connection.connect())!;
+  const chat = wallet.request('chat', { messages: [] });
+  const { request } = await app.read() as { request: { id: string } };
+  t.mock.timers.tick(3 * 60_000);
+  assert.equal(await settledYet(chat), false);
+  await app.reply({ event: { id: request.id, kind: 'result', result: { text: 'Piranesi.' } } });
+  assert.deepEqual(await chat, { text: 'Piranesi.' });
+  assert.equal(app.socket.closed, false);
+});
 
 test('a port that takes the connection and never answers costs 5 seconds once the browser allows the loopback',
   async (t) => {

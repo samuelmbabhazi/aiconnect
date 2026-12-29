@@ -1,6 +1,6 @@
 /* The buttons that open a chat over the page: the popup's floating button at the page's corner, and
    the button a side panel or the full page puts where the site renders it. They stand outside the
-   module's own ground, so they carry the shades and the type they need. The Web Components' loader
+   module's own ground, so they carry the type they need. The Web Components' loader
    draws the same buttons from this file before the chat's script arrives, so both look alike. */
 
 @keyframes aic-ripple {
@@ -10,8 +10,7 @@
 
 .aic-launcher,
 .aic-fab {
-  --aic-m-fill: var(--aic-fill, color-mix(in srgb, var(--aic-ink) 7%, var(--aic-surface)));
-  --aic-m-lift: 0 1px 2px rgba(11, 13, 18, 0.08), 0 10px 22px -12px rgba(11, 13, 18, 0.26);
+  --aic-m-lift: 0 1px 2px #0b0d1214, 0 10px 22px -12px #0b0d1242;
   --aic-m-ease: cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   font-family: var(--aic-font);
@@ -30,8 +29,8 @@
   outline-offset: 3px;
 }
 
-/* The floating button: the wallet's wave mark, crossed into a close mark while the popup is open,
-   and the wallet's ripples while the visitor's AI answers. */
+/* The floating button: the TensorPass mark, and the wallet's ripples while the visitor's AI answers. What the
+   buttons show while their chat is open is in forms.css, since the loader has no use for it. */
 .aic-fab {
   position: fixed;
   right: 20px;
@@ -39,15 +38,14 @@
   z-index: calc(var(--aic-layer) - 1);
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: 48px;
+  height: 48px;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: var(--aic-accent);
   color: var(--aic-accent-ink);
-  box-shadow: 0 2px 6px rgba(11, 13, 18, 0.16), 0 14px 28px -14px rgba(11, 13, 18, 0.7);
   cursor: pointer;
   transition: transform 240ms var(--aic-m-ease);
 }
@@ -67,23 +65,28 @@
 
 .aic-fab > * {
   grid-area: 1 / 1;
-  transition: opacity 200ms ease, transform 280ms var(--aic-m-ease);
 }
 
-.aic-fab-close {
-  display: grid;
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.6);
+/* The button's halo takes the colours of the page behind it: the browser blurs what lies there, flips its lightness
+   and keeps its hue, so the halo is light on a dark page, dark on a light one, and over two colours each side glows
+   in its own. The mask is the profile of a blurred disc, from the button's edge outwards. */
+.aic-fab-halo {
+  position: absolute;
+  inset: -20px;
+  opacity: 0.85;
+  backdrop-filter: blur(9px) invert(0.78) hue-rotate(180deg) saturate(2.6) brightness(1.4);
+  mask: radial-gradient(circle, transparent 23px, #0008 24px, #0004 28px, #0002 32px, #0001 36px, transparent 44px);
+  pointer-events: none;
+  transition: opacity 200ms ease;
 }
 
-.aic-fab[data-open] .aic-fab-wave {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.6);
-}
-
-.aic-fab[data-open] .aic-fab-close {
+.aic-fab:hover .aic-fab-halo {
   opacity: 1;
-  transform: none;
+}
+
+.aic-fab-mark {
+  width: 24px;
+  height: 24px;
 }
 
 .aic-fab[data-live]::before,
@@ -129,15 +132,10 @@
   transform: translateY(-1px);
 }
 
-.aic-launcher[aria-expanded='true'] {
-  background: var(--aic-m-fill);
-  box-shadow: 0 0 0 1px var(--aic-border);
-  transform: none;
-}
-
 .aic-launcher-mark {
   flex: none;
-  color: var(--aic-cyan);
+  width: 18px;
+  height: 18px;
 }
 
 @media (prefers-reduced-motion: reduce) {

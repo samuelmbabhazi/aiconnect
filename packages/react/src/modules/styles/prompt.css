@@ -76,7 +76,7 @@
   color: var(--aic-ink);
 }
 
-/* The connection step: the wallet's ring over the connect window's words and its button. */
+/* What the wallet is doing: its ring over the connect window's words, and the button that tries again. */
 .aic-note {
   display: grid;
   justify-items: center;
@@ -131,8 +131,8 @@
   text-wrap: pretty;
 }
 
-/* The compact step keeps its Connect button beside the words, and moves it under them when the module is too
-   narrow for both. The links that get the wallet always go under the words (below). */
+/* The compact step keeps its button beside the words, and moves it under them when the module is too narrow for
+   both. */
 .aic-note[data-compact] {
   display: flex;
   flex-wrap: wrap;
@@ -153,28 +153,6 @@
 }
 
 .aic-note[data-compact] .aic-button {
-  margin: 0;
-}
-
-/* The links that get the wallet: one install link, the button that opens the TensorPass app on Android, or on an
-   iPhone the page handed to Safari and to the app. Each one fills the width the sign ins under it fill, with its
-   words in the middle, so the step's buttons line up (webAccounts.css). In the full step the sign ins stop at 360
-   pixels less their 18 pixel sides. */
-.aic-note-actions {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-  max-width: 324px;
-  margin-top: 8px;
-}
-
-.aic-note-actions .aic-button {
-  margin: 0;
-}
-
-.aic-note[data-compact] .aic-note-actions {
-  flex: 1 0 100%;
-  max-width: none;
   margin: 0;
 }
 
@@ -207,7 +185,7 @@
   text-decoration: none;
 }
 
-.aic-module-foot > * + .aic-credit {
+.aic-module-foot > * + :is(.aic-mistakes, .aic-credit) {
   margin-inline-start: 10px;
 }
 

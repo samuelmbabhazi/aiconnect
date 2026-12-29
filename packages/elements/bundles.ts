@@ -54,6 +54,9 @@ export const elementsBundle = {
   plugins: [minifiedCss, besideScripts],
   entryPoints: ['src/index.ts'],
   outfile: 'dist/aiconnect-elements.js',
+  // The byte order mark makes a browser read the script as UTF-8 on a page that declares no character set. The
+  // guards' patterns hold letters of other scripts, which esbuild leaves unescaped in a pattern.
+  banner: { js: '\uFEFF' },
   sourcemap: true,
 } satisfies BuildOptions;
 

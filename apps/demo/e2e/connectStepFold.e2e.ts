@@ -11,6 +11,8 @@ import type { Locator, Page } from '@playwright/test';
 
 const IPHONE = devices['iPhone 15'];
 
+const CHOICES = ['Continue with ChatGPT', 'Continue with Claude', 'Continue with OpenRouter'];
+
 type Form = 'popup' | 'panel' | 'page' | 'inline';
 
 const LAPTOPS = [{ width: 1366, height: 657 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }];
@@ -31,7 +33,7 @@ async function openModule(page: Page, form: Form, tap = false) {
 async function expectStepInView(module: Locator, buttons: string[]) {
   const log = (await module.locator('.aic-log').boundingBox())!;
   for (const name of buttons) {
-    const button = (await module.getByRole(name.startsWith('Sign in') ? 'button' : 'link', { name }).boundingBox())!;
+    const button = (await module.locator('.aic-choice', { hasText: name }).boundingBox())!;
     expect(button.y, name).toBeGreaterThanOrEqual(log.y);
     expect(button.y + button.height, name).toBeLessThanOrEqual(log.y + log.height);
   }
@@ -44,7 +46,7 @@ for (const viewport of LAPTOPS) {
     }) => {
       await page.setViewportSize(viewport);
       const module = await openModule(page, form);
-      await expectStepInView(module, ['Add to Chrome', 'Sign in with OpenRouter']);
+      await expectStepInView(module, CHOICES);
       await expect(module.locator('.aic-suggestion').first()).toBeVisible();
     });
   }
@@ -69,7 +71,7 @@ test('the suggested questions never move once they show', async ({ page }) => {
     requestAnimationFrame(read);
   });
   await page.goto('/?module=inline');
-  await expect(page.locator('.aic-inline .aic-web-button').first()).toBeVisible();
+  await expect(page.locator('.aic-inline .aic-choice').first()).toBeVisible();
   // The places once the page's fonts settled and a frame passed with the step drawn.
   const places = await page.evaluate(async () => {
     await document.fonts.ready;
@@ -87,8 +89,8 @@ test.describe('on an iPhone', () => {
     isMobile: IPHONE.isMobile, hasTouch: IPHONE.hasTouch,
   });
 
-  test('the popup shows the app and the sign in without scrolling', async ({ page }) => {
+  test('the popup shows the accounts without scrolling', async ({ page }) => {
     const module = await openModule(page, 'popup', true);
-    await expectStepInView(module, ['Get the TensorPass app', 'Sign in with OpenRouter']);
+    await expectStepInView(module, CHOICES);
   });
 });

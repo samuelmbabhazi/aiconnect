@@ -11,9 +11,7 @@ test('a computer gets one install link for its browser, opened beside the site',
     en);
   assert.equal(step.title, en.installTitle);
   assert.equal(step.text, en.installText('Firefox'));
-  assert.deepEqual(step.links.map(({ label, newTab, marks }) => [label, newTab, marks]), [
-    ['Add to Firefox', true, true],
-  ]);
+  assert.deepEqual(step.links.map(({ label, newTab }) => [label, newTab]), [['Add to Firefox', true]]);
   assert.deepEqual(linkTarget(step.links[0]), { target: '_blank', rel: 'noreferrer' });
   assert.equal(step.aside, undefined);
 });
@@ -43,7 +41,7 @@ test('a site whose own messages have no line for the iPhone keeps its Safari lin
 
 test('Safari on an iPhone gets the app, and another browser hands the page to Safari then to the app', () => {
   const safari = walletStep({ kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari' }, en);
-  assert.deepEqual(safari.links.map(({ label, marks }) => [label, marks]), [['Get the TensorPass app', false]]);
+  assert.deepEqual(safari.links.map(({ label }) => label), ['Get the TensorPass app']);
   const other = walletStep({ kind: 'iphoneBrowser', safariUrl: 'x-safari-https://shop.example/', appUrl: APP_URL },
     en);
   assert.equal(other.title, 'Continue in Safari or in TensorPass');

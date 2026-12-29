@@ -1,7 +1,7 @@
-// What the buttons that open a chat over the page show: their label in each language, the reading
-// direction, and the wallet's wave mark. The modules draw these buttons with React, and the Web
-// Components' loader draws the same ones before the chat's script arrives, so a page shows one button
-// before and after. The module holds no React, which keeps the loader small.
+// What the buttons that open a chat over the page say: their label in each language and its reading
+// direction. The modules draw these buttons with React, and the Web Components' loader draws the same
+// ones before the chat's script arrives, so a page shows one button before and after. The module holds
+// no React, which keeps the loader small.
 
 export type LauncherLocale = 'en' | 'fr' | 'he' | 'ar' | 'zh';
 
@@ -53,8 +53,3 @@ export const builtInLauncherMessages: Record<LauncherLocale, LauncherMessages> =
     closeChat: '关闭聊天',
   },
 };
-
-// The wallet's wave mark: three arcs on a 24 grid, each its own path so a live answer can light them
-// one after the other.
-export const WAVE_ARCS = ['M6 8.5a5 5 0 0 1 0 7', 'M10.5 5.5a9.5 9.5 0 0 1 0 13', 'M15 2.5a14 14 0 0 1 0 19'];
-export const WAVE_STROKE_WIDTH = 2.4;

@@ -1,10 +1,7 @@
-// The connect window a site shows: one card over the page that connects the visitor's AI through the
-// visitor's wallet, named as the visitor knows it (AI Wallet, or TensorPass in the app and over the local
-// connection). It says what happens, waits while the wallet asks the visitor, explains how to get the wallet
-// on this device when it is missing (and, in Safari, how to allow a wallet already added on every website),
-// and lets the visitor try again after a refusal. The wallet's accounts stay in the wallet,
-// which the site cannot read. A visitor without the wallet can sign in to a web account on the page instead
-// (WebAccountStep.tsx), whose credential the site keeps.
+// The connect window a site shows: one card over the page where the visitor picks the AI that answers them
+// (connect/ConnectChoices.tsx). It waits while the wallet asks the visitor, and lets them try again after a refusal.
+// The wallet's accounts stay in the wallet, which the site cannot read. A visitor without the wallet can sign in to a
+// web account on the page instead (WebAccountStep.tsx), whose credential the site keeps.
 //
 // The window is a <dialog> opened with showModal(). The browser puts it in the top layer, over every z-index of
 // the page and of the modules whatever --aic-layer a site sets, makes the page behind it inert, and closes it on
@@ -18,13 +15,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { AboutView } from './AboutView.tsx';
 import { useAiConnect } from './AiConnectProvider.tsx';
+import { ConnectChoices } from './connect/ConnectChoices.tsx';
 import { ConnectRing } from './ConnectRing.tsx';
 import { refusalStep, walletWords } from './messages.ts';
-import { ProviderMarks } from './ProviderMarks.tsx';
 import { useFocusReturn } from './modules/useFocusReturn.ts';
 import { useFocusTrap } from './modules/useFocusTrap.ts';
-import { linkTarget, namedWalletHost, useLocalAccess, walletStep } from './walletStep.ts';
-import { WebAccountConnected, WebSignIns, WebSigningIn } from './WebAccountStep.tsx';
+import { namedWalletHost } from './walletStep.ts';
+import { WebAccountConnected, WebSigningIn } from './WebAccountStep.tsx';
 
 function Step({ live, title, text, children }: { live: boolean; title: string; text: string; children?: ReactNode }) {
   return (
@@ -37,28 +34,8 @@ function Step({ live, title, text, children }: { live: boolean; title: string; t
   );
 }
 
-function InstallStep() {
-  const { client, messages } = useAiConnect();
-  const step = walletStep(client.walletRoute, messages, useLocalAccess(client));
-  return (
-    <Step live={false} title={step.title} text={step.text}>
-      {step.handOver ? (
-        <button type="button" className="aic-primary" onClick={() => client.handOverToApp()}>{step.handOver}</button>
-      ) : null}
-      {step.links.map((walletLink) => (
-        <a key={walletLink.href} className="aic-primary" href={walletLink.href}
-          data-secondary={walletLink.secondary || undefined} {...linkTarget(walletLink)}>
-          {walletLink.marks ? <ProviderMarks /> : null}
-          {walletLink.label}
-        </a>
-      ))}
-      {step.aside ? <p className="aic-hint">{step.aside}</p> : null}
-    </Step>
-  );
-}
-
 function WalletStep() {
-  const { client, state, messages, failureMessages } = useAiConnect();
+  const { client, state, messages, webMessages, failureMessages } = useAiConnect();
   const connect = () => client.connect();
   const words = walletWords(messages, namedWalletHost(client.walletHost, client.walletRoute));
   switch (state.status) {
@@ -66,8 +43,6 @@ function WalletStep() {
       return <Step live={false} title={words.checking} text="" />;
     case 'connecting':
       return <Step live title={words.waitingTitle} text={words.waitingText} />;
-    case 'noWallet':
-      return <InstallStep />;
     case 'error': {
       const failure = { account: '', host: client.walletHost, messages: failureMessages };
       const refusal = refusalStep(state, messages, failure);
@@ -78,19 +53,12 @@ function WalletStep() {
       );
     }
     default:
-      return (
-        <Step live={false} title={words.connectTitle} text={words.connectText}>
-          <button type="button" className="aic-primary" onClick={connect}>
-            <ProviderMarks />
-            {words.connectButton}
-          </button>
-        </Step>
-      );
+      return <ConnectChoices><p className="aic-hint">{webMessages.connect.text}</p></ConnectChoices>;
   }
 }
 
-// The card's body: the wallet's step, with the sign ins under it when the wallet is missing, the step of a
-// sign in in progress, or the web account that answers.
+// The card's body: the AIs the visitor may pick or what the wallet is doing, the step of a sign in in progress, or the
+// web account that answers.
 function WindowBody() {
   const { state } = useAiConnect();
   if (state.status === 'signingIn') {
@@ -99,12 +67,7 @@ function WindowBody() {
   if (state.status === 'connected' && state.account) {
     return <WebAccountConnected account={state.account} />;
   }
-  return (
-    <>
-      <WalletStep />
-      {state.status === 'noWallet' ? <WebSignIns placement="window" /> : null}
-    </>
-  );
+  return <WalletStep />;
 }
 
 // Opens the dialog as a modal window once it is in the page. StrictMode's second run finds it open already.

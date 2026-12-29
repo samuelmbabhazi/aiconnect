@@ -56,6 +56,7 @@ export interface Chunk {
       reasoning_details?: unknown;
     };
     finish_reason?: string | null;
+    error?: unknown;
   }[];
 }
 

@@ -21,9 +21,14 @@
   container: aic-head / inline-size;
 }
 
+/* Lets Arabic glyphs extend beyond the line box while long titles still truncate. Keeps the title above the model
+   label, which would cover the dots of a last letter. Browsers without overflow: clip fall back to hidden. */
 .aic-head-title {
+  position: relative;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
+  overflow: clip visible;
   color: var(--aic-ink);
   font-family: inherit;
   font-size: 17px;

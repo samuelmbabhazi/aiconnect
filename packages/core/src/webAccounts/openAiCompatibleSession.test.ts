@@ -393,6 +393,54 @@ test('an error the provider sends inside the stream stops the answer with its me
   });
 });
 
+// OpenRouter normalizes the end of an answer its provider failed to the finish reason `error`, and types a choice with
+// an `error` of its own (https://openrouter.ai/docs/api/reference/overview). Gemini's MALFORMED_FUNCTION_CALL ends an
+// answer so, with no `error` at the top of the event.
+const FAILED = { delta: { content: '' }, finish_reason: 'error', native_finish_reason: 'MALFORMED_FUNCTION_CALL' };
+const FAILED_ENDS: [string, unknown, string][] = [
+  ['the finish reason alone', { choices: [FAILED] }, 'the answer stopped'],
+  ['an error in the choice', { choices: [{ ...FAILED, error: { code: 502, message: 'Upstream stopped' } }] },
+    'Upstream stopped'],
+];
+
+for (const [name, end, message] of FAILED_ENDS) {
+  test(`an answer its provider failed, told by ${name}, is interrupted after text and refused before it`, async () => {
+    const { fetch } = played([stream([TEXT_ANSWER[0], end]), stream([end])]);
+    const session = webSession(config(fetch));
+    const failure = { status: 502, message: `OpenRouter: ${message}` };
+    await assert.rejects(session.chat({ messages: [] }), { ...failure, code: 'answer_interrupted' });
+    await assert.rejects(session.chat({ messages: [] }), { ...failure, code: 'provider_down' });
+  });
+
+  test(`a tool call its provider failed, told by ${name}, does not run`, async () => {
+    const call = { index: 0, id: 'call_a', function: { name: 'cancel_orders', arguments: '' } };
+    const { fetch } = played([stream([{ choices: [{ delta: { tool_calls: [call] } }] }, end]), stream(TEXT_ANSWER)]);
+    const ran: string[] = [];
+    const tools: ToolSource = {
+      listTools: async () => [{ name: 'cancel_orders', description: 'Cancel orders', inputSchema: {} }],
+      callTool: async (tool) => {
+        ran.push(tool);
+        return 'done';
+      },
+    };
+    const messages = [{ role: 'user' as const, content: 'Cancel order 7' }];
+    await assert.rejects(runConversation({ session: webSession(config(fetch)), tools, messages }));
+    assert.deepEqual(ran, []);
+  });
+}
+
+test('the words of the event that tells the failure are shown before the answer reads as interrupted', async () => {
+  const end = { choices: [{ delta: { content: 'last words' }, finish_reason: 'error' }] };
+  const { fetch } = played([stream([{ choices: [{ delta: { content: 'Half ' } }] }, end]), stream([end])]);
+  const failure = { status: 502, message: 'OpenRouter: the answer stopped', code: 'answer_interrupted' };
+  for (const words of [['Half ', 'last words'], ['last words']]) {
+    const streamed: string[] = [];
+    const onText = (delta: string) => streamed.push(delta);
+    await assert.rejects(webSession(config(fetch)).chat({ messages: [], onText }), failure);
+    assert.deepEqual(streamed, words);
+  }
+});
+
 function eventsOf(events: unknown[]): string {
   return events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
 }

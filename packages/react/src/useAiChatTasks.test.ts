@@ -10,6 +10,7 @@ import type {
   AiConnect, ChatRequest, ChatResponse, ConnectionState, ProviderSession, ToolCall, ToolCallOptions, ToolResumeOptions,
   ToolSource,
 } from '@tensorpass/aiconnect';
+import { INTERRUPTED_RESULT } from './interruptedCalls.ts';
 import { conversationKey } from './savedConversation.ts';
 import type { ChatTurn, UseAiChatOptions } from './useAiChat.ts';
 import { answer, cells, connect, runCleanups, useAiChat } from './chatHook.testing.ts';
@@ -39,22 +40,32 @@ function openTab(t: { after: (cleanup: () => void) => void }): Map<string, strin
 
 // Starts a render of the hook from its first cell, as React does once its state changed.
 function nextRender(): void {
-  runCleanups();
   cells.cursor = 0;
   cells.effects = [];
 }
 
-// Renders the hook again and runs the effects of that render.
-function useRenderedChat(options: UseAiChatOptions) {
-  nextRender();
-  const chat = useAiChat(options);
+function runEffects(): void {
   for (const effect of cells.effects) {
     const cleanup = effect();
     if (typeof cleanup === 'function') {
       cells.cleanups.push(cleanup as () => void);
     }
   }
+}
+
+// Renders the hook on a chat that stays on the page. With settings written inline, `useAiChat` gets new ones at each
+// render, so the effects that read them run again, and no cleanup tells the chat that it left the page.
+function useChatAgain(options: UseAiChatOptions) {
+  nextRender();
+  const chat = useAiChat(options);
+  runEffects();
   return chat;
+}
+
+// Renders the hook again and runs the effects of that render, after the cleanups of the render before.
+function useRenderedChat(options: UseAiChatOptions) {
+  runCleanups();
+  return useChatAgain(options);
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -176,6 +187,27 @@ test('a page whose source has no resume gives a call left running the interrupte
   assert.deepEqual(plain.runs, []);
 });
 
+test('a page loaded once the free answers ended gives their waiting call the interrupted result',
+  async (t) => {
+    const tab = openTab(t);
+    tab.set(KEY, leftRunning({ account: 'tensorpass', free: true }));
+    const later = session((request) => answer(request, 'Here is the yearly report.'));
+    connect(later.session, { account: 'tensorpass', signInId: 'first' });
+    const { client } = cells.context as { client: AiConnect & { state: ConnectionState } };
+    const connected = client.state;
+    client.state = { status: 'noWallet', free: { left: 0, ended: 'free_used' } };
+    Object.assign(client, { settledState: async () => client.state });
+    const after = source(() => Promise.resolve('Report: 12 pages'));
+    useRenderedChat({ system: SYSTEM, tools: after.tools });
+    await settle();
+    assert.equal(useRenderedChat({ system: SYSTEM, tools: after.tools }).turns.length, 1);
+    client.state = connected;
+    await useRenderedChat({ system: SYSTEM, tools: after.tools }).send('Is it ready?');
+    const read = later.requests[0].messages.filter(({ role }) => role === 'tool').map(({ content }) => String(content));
+    assert.equal(read.length, 1);
+    assert.ok(read[0].includes(INTERRUPTED_RESULT));
+  });
+
 test('a page the free answers answer asks the source for the result of their conversation\'s waiting call',
   async (t) => {
     const tab = openTab(t);
@@ -200,3 +232,29 @@ test('a page the free answers answer asks the source for the result of their con
     assert.equal(read.length, 1, 'the model reads the result, not a call without one');
     assert.match(read[0], /Report: 12 pages/);
   });
+
+test('a page that took a conversation back lets the call of its own answer run as it renders again', async (t) => {
+  const tab = openTab(t);
+  tab.set(KEY, JSON.stringify({
+    format: 2, account: null, open: false, turns: [{ question: 'Hello', answer: 'Hi.', tools: [] }],
+    exchanges: [[{ role: 'user', content: 'Hello' }, { role: 'assistant', content: 'Hi.' }]],
+  }));
+  const later = session(() => asking([REPORT]), (request) => answer(request, 'Here is the yearly report.'));
+  connect(later.session);
+  const asked: string[] = [];
+  const { tools, runs } = source((callId) => {
+    asked.push(callId);
+    return null;
+  });
+  useRenderedChat({ system: SYSTEM, tools });
+  await settle();
+  const chat = useRenderedChat({ system: SYSTEM, tools });
+  await settle();
+  void chat.send('Build the yearly report');
+  await settle();
+  assert.equal(runs.length, 1, 'the report runs');
+  useChatAgain({ system: SYSTEM, tools });
+  await settle();
+  assert.equal(runs[0].signal?.aborted, false, 'the report goes on');
+  assert.deepEqual(asked, [], 'the source is not asked for a call that runs on this page');
+});

@@ -181,7 +181,7 @@ Name the tools in the order to use them, ask the model to call the values tool o
    node <skill>/scripts/mcp-check.mjs --url http://localhost:3000/api/mcp --calls calls.json
    ```
 
-   `calls.json` lists realistic calls with what each should give: `[{ "tool": "search_events", "args": { "city": "Lyon" }, "expect": "results" }, { "tool": "search_events", "args": { "city": "Nowhere" }, "expect": "empty" }, { "tool": "get_event", "args": { "slug": "missing" }, "expect": "error" }]`. Every design finding and every unexpected answer fails the check.
+   `calls.json` lists realistic calls with what each should give: `[{ "tool": "search_events", "args": { "city": "Lyon" }, "expect": "results" }, { "tool": "search_events", "args": { "city": "Nowhere" }, "expect": "empty" }, { "tool": "get_event", "args": { "slug": "missing" }, "expect": "error" }]`. Every design finding and every unexpected answer fails the check. A call that names no `expect` and gets an error reads NOT TESTED and fails it too, since the tool refused its arguments and never ran.
 2. On the site, with AI Wallet connected, ask questions that use each filter. Read the tool calls in the chat's turns: the model should send only the filters you asked for.
 3. Ask for something the catalogue does not hold and check the model relaxes a filter and searches again.
 4. Check that `discoverMcpServer` from `@tensorpass/aiconnect` reads both the page's `<link rel="mcp">` Server Card and the origin's `/.well-known/ai-catalog.json` and returns your `/api/mcp` endpoint for each:

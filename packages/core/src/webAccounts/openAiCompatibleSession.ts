@@ -200,10 +200,18 @@ async function answered(call: ChatCall): Promise<Response> {
   return response;
 }
 
-// A provider that fails after the stream opened sends an event with `error` in place of a chunk. Once text
-// arrived, the answer was cut in the middle.
+// The failure an event tells: an `error` at its top, an `error` in its choice, or the finish reason `error` alone, as
+// OpenRouter ends the answer of a provider that failed (https://openrouter.ai/docs/api/reference/overview).
+function failureOf(event: Record<string, unknown>): ProviderError | undefined {
+  const choice = (event as Chunk).choices?.[0];
+  const told = event.error ?? choice?.error;
+  return (told as ProviderError | undefined) ?? (choice?.finish_reason === 'error' ? {} : undefined);
+}
+
+// A provider that fails after the stream opened sends an event that tells the failure. Once text arrived, the answer
+// was cut in the middle.
 function throwStreamError(config: WebSessionConfig, event: Record<string, unknown>, started: boolean): void {
-  const failure = event.error as ProviderError | undefined;
+  const failure = failureOf(event);
   if (failure) {
     const message = typeof failure.message === 'string' ? failure.message : 'the answer stopped';
     const status = typeof failure.code === 'number' ? failure.code : UNREACHABLE_STATUS;
@@ -253,12 +261,13 @@ async function streamedAnswer(
   try {
     let next = await events.next();
     for (; !next.done; next = await events.next()) {
-      throwStreamError(config, next.value, started);
       const text = answer.add(next.value as Chunk);
       if (text) {
         start();
         request.onText?.(text);
       }
+      // After the text, since the event that tells the failure may carry the last words of the answer.
+      throwStreamError(config, next.value, started);
     }
     if (!next.value && !answer.hasFinishReason()) {
       throw brokenStream(config, new Error(NO_FINISH_SIGNAL), started);

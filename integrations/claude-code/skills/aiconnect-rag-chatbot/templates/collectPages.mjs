@@ -92,6 +92,63 @@ function pushChildren(pending, node, toItem) {
   }
 }
 
+// React streams a part of a page that waited in a Suspense boundary, as Next.js pages do, at the end of the body in a
+// <div hidden id="S:0">, then a script moves it to its place: $RC and $RR put it where the fallback of the boundary
+// B:0 stood, $RS where the placeholder P:1 stood. The visitor sees that text, so the same moves are made here.
+const STREAM_MOVE = /\$(RC|RR|RS)\("([^"]+)","([^"]+)"/g;
+
+function placeStreamedParts(document) {
+  const byId = new Map();
+  const moves = [];
+  const pending = [document];
+  while (pending.length > 0) {
+    const node = pending.pop();
+    const id = node.attrs?.find(({ name }) => name === 'id')?.value;
+    if (id && !byId.has(id)) {
+      byId.set(id, node);
+    }
+    if (node.nodeName === 'script') {
+      const code = (node.childNodes ?? []).map((child) => child.value ?? '').join('');
+      moves.push(...[...code.matchAll(STREAM_MOVE)].map(([, kind, first, second]) =>
+        (kind === 'RS' ? { part: first, place: second } : { part: second, place: first, boundary: true })));
+    }
+    if (node.childNodes) {
+      pushChildren(pending, node, (child) => child);
+    }
+  }
+  for (const { part, place, boundary } of moves) {
+    movePart(byId.get(part), byId.get(place), boundary);
+  }
+  return document;
+}
+
+function movePart(part, place, boundary) {
+  if (!part?.parentNode || place?.nodeName !== 'template' || !place.parentNode) {
+    return;
+  }
+  part.parentNode.childNodes.splice(part.parentNode.childNodes.indexOf(part), 1);
+  const siblings = place.parentNode.childNodes;
+  const start = siblings.indexOf(place);
+  const end = boundary ? boundaryEnd(siblings, start) : start + 1;
+  for (const child of part.childNodes) {
+    child.parentNode = place.parentNode;
+  }
+  place.parentNode.childNodes = [...siblings.slice(0, start), ...part.childNodes, ...siblings.slice(end)];
+}
+
+// Where the fallback after a boundary's <template> ends: at its closing comment, past the boundaries nested in it.
+function boundaryEnd(siblings, start) {
+  let depth = 0;
+  for (let index = start + 1; index < siblings.length; index += 1) {
+    const data = siblings[index].nodeName === '#comment' ? siblings[index].data : '';
+    if (data === '/$' && depth === 0) {
+      return index;
+    }
+    depth += data === '/$' ? -1 : Number(/^\$[?!~]?$/.test(data));
+  }
+  return siblings.length;
+}
+
 // The first element named `name` in document order that a visitor sees. Walked with a stack, not recursion, so a
 // deeply nested page cannot overflow the call stack.
 function findFirst(root, name) {
@@ -166,11 +223,11 @@ function titleOf(document) {
 // Plain text with Markdown headings, so the index cuts passages under the right heading. The page's main content
 // is its first <main> or <article>, or else its body without the site's header and footer.
 export function htmlToText(html) {
-  return textOf(parse(html));
+  return textOf(placeStreamedParts(parse(html)));
 }
 
 export function pageTitle(html) {
-  return titleOf(parse(html));
+  return titleOf(placeStreamedParts(parse(html)));
 }
 
 // Whether a list of robots directives, such as `index, follow`, `noindex nofollow` or `googlebot: noindex`, holds
@@ -259,7 +316,7 @@ export async function collectPages({ sitemapUrl, origin, exclude = [] }) {
     }
     const response = await fetch(new URL(path, origin));
     const html = await response.text();
-    const document = parse(html);
+    const document = placeStreamedParts(parse(html));
     if (!response.ok || isNoindex(document, response.headers)) {
       continue;
     }

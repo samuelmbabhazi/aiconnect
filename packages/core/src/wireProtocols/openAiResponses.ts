@@ -392,6 +392,18 @@ function wireUsage(usage: Usage | undefined) {
   };
 }
 
+// The text format of the answer, as the request asked for it: LangChain reads it from `response.completed` to parse a
+// structured answer it streamed. Fields left undefined are dropped by the JSON encoding.
+function wireTextFormat(format: ResponseFormat | undefined) {
+  if (!format) {
+    return { type: 'text' };
+  }
+  if (!format.schema) {
+    return { type: 'json_object' };
+  }
+  return { type: 'json_schema', name: format.name, schema: format.schema, strict: format.strict };
+}
+
 function responseObject(context: AnswerContext, model: string, response?: ChatResponse, output: unknown[] = []) {
   const incomplete = response?.finishReason === 'length' || response?.finishReason === 'contentFilter';
   const reason = response?.finishReason === 'length' ? 'max_output_tokens' : 'content_filter';
@@ -405,6 +417,7 @@ function responseObject(context: AnswerContext, model: string, response?: ChatRe
     error: null,
     incomplete_details: incomplete ? { reason } : null,
     usage: wireUsage(response?.usage),
+    text: { format: wireTextFormat(context.wire.request.options?.responseFormat) },
   };
 }
 

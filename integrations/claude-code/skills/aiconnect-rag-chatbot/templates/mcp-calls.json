@@ -1,0 +1,6 @@
+[
+  { "tool": "search_site", "args": { "query": "delivery" }, "expect": "results" },
+  { "tool": "search_site", "args": { "query": "zqxjv" }, "expect": "empty" },
+  { "tool": "read_page", "args": { "path": "/" }, "expect": "results" },
+  { "tool": "read_page", "args": { "path": "/no-such-page" }, "expect": "error" }
+]

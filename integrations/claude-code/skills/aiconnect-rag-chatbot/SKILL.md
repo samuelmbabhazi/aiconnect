@@ -34,6 +34,7 @@ The site runs no model and no search service: each question costs it one in memo
 | `templates/build-index.mjs` | `scripts/build-index.mjs` | Writes the index JSON |
 | `templates/mcp-route.ts` | `app/api/mcp/route.ts` | The MCP server: `search_site`, `read_page`, rate limit, size caps, results checked against the policy |
 | `templates/SiteChat.tsx` | `components/SiteChat.tsx` | The chat popup, under AI Connect's guards tuned by the policy |
+| `templates/mcp-calls.json` | `mcp-calls.json` | The calls the check of the two tools sends, with the answer each should give |
 
 From `aiconnect-hardening`, copy `templates/rateLimit.mjs` and `templates/chatPolicy.example.mjs` (as `chatPolicy.mjs`) into `lib/ai/`.
 
@@ -70,6 +71,12 @@ From `aiconnect-hardening`, copy `templates/rateLimit.mjs` and `templates/chatPo
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_site","arguments":{"query":"delivery"}}}'
    ```
 
-   returns passages with their paths, and a query with no match returns `[]`. The `aiconnect-mcp-tools` skill's `scripts/mcp-check.mjs` reviews both tools and calls them.
+   returns passages with their paths, and a query with no match returns `[]`. The `aiconnect-mcp-tools` skill's `scripts/mcp-check.mjs` reviews both tools and sends the calls of `mcp-calls.json`. Copy that file, put a word your pages hold in place of `delivery`, and run:
+
+   ```bash
+   node <aiconnect-mcp-tools skill>/scripts/mcp-check.mjs --url http://localhost:3000/api/mcp --calls mcp-calls.json
+   ```
+
+   Without `--calls`, the check sends `read_page` the sample path `test`, which the route refuses, and reads NOT TESTED.
 3. In Chrome with AI Wallet and a connected account, ask a sample question: the chat shows the search running, then answers from the page with a link to it.
 4. The three pen test modes pass.

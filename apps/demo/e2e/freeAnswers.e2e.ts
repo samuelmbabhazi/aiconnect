@@ -119,6 +119,25 @@ test.describe('a visitor signed in to nothing', () => {
 
 });
 
+test.describe('a visitor whose free answers ended', () => {
+  test.use({ userAgent: CHROME });
+
+  test('a page loaded again after the last free answer shows the conversation, with that answer', async ({
+    page, context,
+  }) => {
+    await playFreeAnswers(context, { left: 3 });
+    await asVisitorBrowser(page);
+    await page.goto(`/?module=inline&siteKey=${SITE_KEY}`);
+    await useTheFreeAnswers(page);
+    await expect(page.locator('.aic-answer').last()).toHaveText('Try Piranesi.');
+    await page.reload();
+    await expect(page.locator('.aic-question')).toContainText(['A calm book', 'Another one', 'And a last one']);
+    await expect(page.locator('.aic-answer')).toHaveCount(3);
+    await expect(page.locator('.aic-invite')).toContainText('Keep the conversation going');
+    await shot(page, 'reloaded');
+  });
+});
+
 test.describe('a visitor whose last free answer still streams', () => {
   test.use({ userAgent: CHROME });
 

@@ -1,6 +1,7 @@
 // A file of a question as a chip: a thumbnail for an image, an icon with the name and the size for a
-// document, a ring while the page reads it, and a note when the account that answers does not read it. In
-// the question box the chip has a remove button; in the conversation an image's chip opens the lightbox.
+// document or an image whose data is gone, a ring while the page reads it, and a note when the account that
+// answers does not read it. In the question box the chip has a remove button; in the conversation an image's
+// chip opens the lightbox.
 
 import type { AttachmentKind } from '@tensorpass/aiconnect/attachments';
 import { useModuleCopy } from '../../../ModuleCopyContext.ts';
@@ -12,7 +13,8 @@ export interface AttachmentChipProps {
   name: string;
   size: number;
   kind: AttachmentKind;
-  // The image as the model receives it, for the thumbnail; absent while the page reads it.
+  // The image as the model receives it, for the thumbnail; absent while the page reads it, and empty in a
+  // conversation taken back from an earlier page.
   preview?: string;
   reading?: boolean;
   // Why the account that answers will not read the file.
@@ -21,7 +23,9 @@ export interface AttachmentChipProps {
   onOpen?: () => void;
 }
 
-function ChipFace({ name, size, kind, preview }: Pick<AttachmentChipProps, 'name' | 'size' | 'kind' | 'preview'>) {
+type ChipFaceProps = Pick<AttachmentChipProps, 'name' | 'size' | 'preview'> & { kind?: AttachmentKind };
+
+function ChipFace({ name, size, kind, preview }: ChipFaceProps) {
   const { locale } = useModuleCopy();
   if (kind === 'image') {
     return preview ? <img className="aic-chip-thumb" src={preview} alt="" /> : <span className="aic-chip-thumb" />;
@@ -37,8 +41,11 @@ function ChipFace({ name, size, kind, preview }: Pick<AttachmentChipProps, 'name
   );
 }
 
-export function AttachmentChip({ reading, note, onRemove, onOpen, ...face }: AttachmentChipProps) {
+export function AttachmentChip({ reading, note, onRemove, onOpen, ...file }: AttachmentChipProps) {
   const { moduleMessages } = useModuleCopy();
+  // An image with nothing to show, to read or to open is drawn as a document, not as an empty thumbnail.
+  const gone = file.kind === 'image' && !file.preview && !reading && !onOpen;
+  const face = gone ? { ...file, kind: undefined } : file;
   // Remove takes the chip away, and the field gets the focus.
   const handoff = useFocusHandoff<HTMLButtonElement>();
   const label = face.kind === 'image' ? `${moduleMessages.openImage}: ${face.name}` : face.name;

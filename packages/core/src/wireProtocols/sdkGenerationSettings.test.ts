@@ -10,6 +10,8 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { GoogleGenAI, HarmBlockThreshold, HarmCategory } from '@google/genai';
 import { generateText } from 'ai';
+import { ChatOpenAI } from '@langchain/openai';
+import { z } from 'zod';
 import OpenAI from 'openai';
 import { scriptedWallet, textReply } from './scriptedWallet.testing.ts';
 
@@ -162,4 +164,19 @@ test('the OpenAI SDK sets a JSON schema by a configuration_update, and the walle
   });
   assert.equal(response.output_text, '{"city":"Paris"}');
   assert.deepEqual(optionsOf(wallet, 0), { responseFormat: { type: 'json', name: 'city', schema } });
+});
+
+// LangChain reads the text format of `response.completed` to parse a structured answer it streamed on the Responses
+// API, so the answer comes back parsed only when the response names the format the request asked for.
+test('LangChain streams a structured output on the Responses API, and parses it as it does with invoke', async () => {
+  const wallet = scriptedWallet(textReply('{"city":"Paris"}'), textReply('{"city":"Paris"}'));
+  const model = new ChatOpenAI({
+    model: 'gpt-4o', apiKey: 'aiwallet', configuration: { fetch: wallet.fetch }, maxRetries: 0, useResponsesApi: true,
+  }).withStructuredOutput(z.object({ city: z.string() }), { method: 'jsonSchema' });
+  assert.deepEqual(await model.invoke('Name the capital of France.'), { city: 'Paris' });
+  const chunks = [];
+  for await (const chunk of await model.stream('Name the capital of France.')) {
+    chunks.push(chunk);
+  }
+  assert.deepEqual(chunks, [{ city: 'Paris' }]);
 });

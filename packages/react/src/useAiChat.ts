@@ -228,16 +228,17 @@ function useResumedCalls(restored: boolean, chat: ChatState,
   contextOf: (connection: SendContext['connection']) => SendContext, left: RefObject<boolean>) {
   const { client } = useAiConnect();
   const resumedRef = useRef(false);
-  const { transcriptRef } = chat;
+  const { transcriptRef, runningRef } = chat;
   useEffect(() => {
     const connection = answeringState(client.state);
-    const waiting = waitingCalls(transcriptRef.current);
+    // The calls of the answer that runs now wait for that answer, which a resume would stop.
+    const waiting = runningRef.current ? [] : waitingCalls(transcriptRef.current);
     if (!restored || resumedRef.current || left.current || !connection || waiting.length === 0) {
       return;
     }
     resumedRef.current = true;
     void resumeWaitingCalls(contextOf(connection), waiting);
-  }, [restored, client, contextOf, left, transcriptRef]);
+  }, [restored, client, contextOf, left, transcriptRef, runningRef]);
 }
 
 // What takes turns back: `reset` starts the conversation again, and the answer it ran and the one that answer stopped

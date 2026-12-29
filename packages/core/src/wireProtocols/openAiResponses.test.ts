@@ -71,7 +71,7 @@ function linkedWallet(link: Partial<ConnectedState>, ...replies: Reply[]) {
     inputs.push(JSON.parse(String(init?.body)).input);
     return walletFetch(input, init);
   };
-  return { requests, inputs, openai: createOpenAI({ apiKey: 'aiwallet', fetch }) };
+  return { requests, inputs, fetch, openai: createOpenAI({ apiKey: 'aiwallet', fetch }) };
 }
 
 function scriptedWallet(...replies: Reply[]) {
@@ -405,4 +405,54 @@ test('a json_schema text format without its schema is refused with a 400 that na
     const read = () => createOpenAiResponses().read(body, new URL('https://api.openai.com/v1/responses'));
     assert.throws(read, refusal, JSON.stringify(format));
   }
+});
+
+// The `text` of each response object the fetch writes for a request: the body of a whole answer, or the response of
+// each `response.created`, `response.completed` and `response.incomplete` event of a streamed one.
+async function responseTexts(body: Record<string, unknown>, reply: Reply): Promise<[string, unknown][]> {
+  const response = await scriptedWallet(reply).fetch('https://api.openai.com/v1/responses', {
+    method: 'POST', body: JSON.stringify({ model: MODEL, input: 'Hi', ...body }),
+  });
+  const raw = await response.text();
+  if (!body.stream) {
+    return [['body', JSON.parse(raw).text]];
+  }
+  const events = raw.split('\n').filter((line) => line.startsWith('data: {')).map((line) => JSON.parse(line.slice(6)));
+  return events.filter((event) => event.response).map((event) => [event.type, event.response.text]);
+}
+
+// LangChain reads the text format of `response.completed` to parse a structured answer it streamed.
+test('every Responses answer names the text format the request asked for, whole or streamed', async () => {
+  const schema = { type: 'object', properties: { city: { type: 'string' } } };
+  const city = { type: 'json_schema', name: 'city', schema };
+  const update = (format: unknown) => [
+    { type: 'configuration_update', text: { format } }, { role: 'user', content: 'Hi' },
+  ];
+  const cases: [Record<string, unknown>, unknown][] = [
+    [{}, { type: 'text' }],
+    [{ text: { format: { type: 'text' } } }, { type: 'text' }],
+    [{ text: { format: { type: 'json_object' } } }, { type: 'json_object' }],
+    [{ text: { format: { ...city, strict: true } } }, { ...city, strict: true }],
+    [{ text: { format: city } }, city],
+    [{ text: { format: { ...city, strict: false } } }, { ...city, strict: false }],
+    [{ input: update({ ...city, strict: false }) }, { ...city, strict: false }],
+    [{ text: { format: city }, input: update({ type: 'text' }) }, { type: 'text' }],
+  ];
+  for (const [request, format] of cases) {
+    const label = JSON.stringify(request);
+    const whole = await responseTexts(request, textReply('{"city":"Paris"}'));
+    assert.deepEqual(whole, [['body', { format }]], label);
+    const streamed = await responseTexts({ ...request, stream: true }, textReply('{"city":"Paris"}'));
+    assert.deepEqual(streamed, [['response.created', { format }], ['response.completed', { format }]], label);
+  }
+});
+
+test('an incomplete streamed answer names its text format', async () => {
+  const cut: Reply = {
+    texts: ['{"city"'],
+    response: { message: { role: 'assistant', content: '{"city"' }, finishReason: 'length', model: 'm', usage: USAGE },
+  };
+  const format = { type: 'json_object' };
+  assert.deepEqual(await responseTexts({ stream: true, text: { format } }, cut),
+    [['response.created', { format }], ['response.incomplete', { format }]]);
 });

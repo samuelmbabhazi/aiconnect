@@ -62,11 +62,14 @@ export function createRateLimit({
   };
 }
 
-// The visitor's address as the site's own proxy reports it. Name the header your proxy sets and
-// overwrites (X-Real-IP behind Caddy or nginx, CF-Connecting-IP behind Cloudflare); a header the
-// visitor can send unchanged lets one visitor spread requests across invented addresses.
-export function visitorAddress(headers, trustedHeader = 'x-real-ip') {
-  return headers.get(trustedHeader)?.trim() || 'unknown';
+// The visitor's address as the site's own proxy reports it: the last address of the header, which is the
+// one the nearest proxy wrote. Vercel and Caddy's reverse_proxy set X-Forwarded-For to the visitor's
+// address and drop the value the request carried. nginx sets no address by default, and
+// `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` makes it add the visitor's address after
+// the value the request carried. Behind Cloudflare, name CF-Connecting-IP. A header the proxy passes on as
+// the request sent it, such as X-Real-IP behind a default Caddy or nginx, holds what the visitor writes.
+export function visitorAddress(headers, trustedHeader = 'x-forwarded-for') {
+  return headers.get(trustedHeader)?.split(',').at(-1).trim() || 'unknown';
 }
 
 export function tooManyRequests(retryAfterSeconds) {
